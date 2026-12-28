@@ -189,3 +189,45 @@ export interface OrgNode {
   count: number;
   children?: Array<{ name: string; count: number }>;
 }
+
+export type MenuType = 'M' | 'C' | 'F';
+export type MenuStatus = 'normal' | 'disabled';
+
+/** 系统管理 · 菜单（目录 M / 菜单 C / 按钮 F），对应 RuoYi 的 sys_menu。 */
+export interface SystemMenu {
+  id: string;
+  parentId: string | null;
+  name: string;
+  type: MenuType;
+  orderNum: number;
+  path?: string;
+  component?: string;
+  perms?: string;
+  visible: boolean;
+  status: MenuStatus;
+  /** 内置菜单（系统管理核心入口）不可停用、隐藏或删除。 */
+  builtin?: boolean;
+}
+
+export type DataScopeType = 'all' | 'custom' | 'dept' | 'deptAndChild' | 'self';
+
+/** 系统管理 · 角色（RBAC），对应 RuoYi 的 sys_role。 */
+export interface Role {
+  id: string;
+  name: string;
+  /** 权限字符，例如 admin / qc_manager。 */
+  key: string;
+  sort: number;
+  status: 'normal' | 'disabled';
+  dataScope: DataScopeType;
+  /** 自定数据权限时勾选的一级组织名称。 */
+  dataScopeOrgs?: string[];
+  menuIds: string[];
+  remark?: string;
+  builtin?: boolean;
+  createdAt: string;
+  /** 内置登录账号 id（acc-admin / acc-user）。 */
+  accounts: string[];
+  /** 已授权成员（STAFF_SEED 人员 id）。 */
+  members: string[];
+}

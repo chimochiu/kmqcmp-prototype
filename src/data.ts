@@ -9,8 +9,10 @@ import type {
   GatewayLog,
   OrgNode,
   RiskAlert,
+  Role,
   StaffMember,
   SyncLog,
+  SystemMenu,
 } from './types';
 
 export const ACCOUNTS: Account[] = [
@@ -1447,3 +1449,114 @@ export const MONTH_CHART = Array.from({ length: 30 }, (_, i) => {
     blocked: 2 + ((i * 3) % 7),
   };
 });
+
+// ---------------------------------------------------------------------------
+// 系统管理（RuoYi 风格）：菜单树 + 角色（RBAC）。菜单 id 与页面路由一一对应，
+// 侧栏导航与路由守卫按「角色 → 菜单权限 → 可见菜单」动态计算。
+// ---------------------------------------------------------------------------
+export const SYSTEM_MENU_SEED: SystemMenu[] = [
+  { id: 'DIR-OVERVIEW', parentId: null, name: '总览', type: 'M', orderNum: 1, path: 'overview', visible: true, status: 'normal' },
+  { id: 'MENU-DASHBOARD', parentId: 'DIR-OVERVIEW', name: '工作台', type: 'C', orderNum: 1, path: '/', component: 'pages/Dashboard', perms: 'dashboard:view', visible: true, status: 'normal' },
+  { id: 'MENU-HOME', parentId: 'DIR-OVERVIEW', name: '应用广场', type: 'C', orderNum: 2, path: '/home', component: 'pages/HomePage', perms: 'hub:list', visible: true, status: 'normal' },
+
+  { id: 'DIR-APPS', parentId: null, name: '应用管理', type: 'M', orderNum: 2, path: 'apps', visible: true, status: 'normal' },
+  { id: 'MENU-APPS', parentId: 'DIR-APPS', name: '应用管理', type: 'C', orderNum: 1, path: '/apps', component: 'pages/AppsPage', perms: 'app:list', visible: true, status: 'normal' },
+  { id: 'BTN-APP-ADD', parentId: 'MENU-APPS', name: '应用登记', type: 'F', orderNum: 1, perms: 'app:add', visible: true, status: 'normal' },
+  { id: 'BTN-APP-PUBLISH', parentId: 'MENU-APPS', name: '审核共享', type: 'F', orderNum: 2, perms: 'app:publish', visible: true, status: 'normal' },
+  { id: 'MENU-APPROVALS', parentId: 'DIR-APPS', name: '授权审批', type: 'C', orderNum: 2, path: '/approvals', component: 'pages/ApprovalsPage', perms: 'approval:list', visible: true, status: 'normal' },
+  { id: 'BTN-APPROVAL-DECIDE', parentId: 'MENU-APPROVALS', name: '审批决策', type: 'F', orderNum: 1, perms: 'approval:decide', visible: true, status: 'normal' },
+
+  { id: 'DIR-DATA', parentId: null, name: '数据服务', type: 'M', orderNum: 3, path: 'data', visible: true, status: 'normal' },
+  { id: 'MENU-APIS', parentId: 'DIR-DATA', name: '数据接口中心', type: 'C', orderNum: 1, path: '/apis', component: 'pages/ApisPage', perms: 'api:list', visible: true, status: 'normal' },
+  { id: 'BTN-API-REQUEST', parentId: 'MENU-APIS', name: '申请授权', type: 'F', orderNum: 1, perms: 'api:request', visible: true, status: 'normal' },
+  { id: 'MENU-GATEWAY', parentId: 'DIR-DATA', name: '统一 API 网关', type: 'C', orderNum: 2, path: '/gateway', component: 'pages/GatewayPage', perms: 'gateway:list', visible: true, status: 'normal' },
+  { id: 'BTN-GATEWAY-DEBUG', parentId: 'MENU-GATEWAY', name: '在线调试', type: 'F', orderNum: 1, perms: 'gateway:debug', visible: true, status: 'normal' },
+
+  { id: 'DIR-SECURITY', parentId: null, name: '安全与组织', type: 'M', orderNum: 4, path: 'security', visible: true, status: 'normal' },
+  { id: 'MENU-IDENTITY', parentId: 'DIR-SECURITY', name: '身份与权限', type: 'C', orderNum: 1, path: '/identity', component: 'pages/IdentityPage', perms: 'identity:list', visible: true, status: 'normal' },
+  { id: 'MENU-AUDIT', parentId: 'DIR-SECURITY', name: '安全审计', type: 'C', orderNum: 2, path: '/audit', component: 'pages/AuditPage', perms: 'audit:list', visible: true, status: 'normal' },
+  { id: 'BTN-AUDIT-EXPORT', parentId: 'MENU-AUDIT', name: '审计导出', type: 'F', orderNum: 1, perms: 'audit:export', visible: true, status: 'normal' },
+
+  { id: 'DIR-SYSTEM', parentId: null, name: '系统管理', type: 'M', orderNum: 5, path: 'system', visible: true, status: 'normal' },
+  { id: 'MENU-SYS-MENU', parentId: 'DIR-SYSTEM', name: '菜单管理', type: 'C', orderNum: 1, path: '/system/menu', component: 'pages/system/MenuManagePage', perms: 'system:menu:list', visible: true, status: 'normal', builtin: true },
+  { id: 'BTN-MENU-ADD', parentId: 'MENU-SYS-MENU', name: '菜单新增', type: 'F', orderNum: 1, perms: 'system:menu:add', visible: true, status: 'normal' },
+  { id: 'BTN-MENU-EDIT', parentId: 'MENU-SYS-MENU', name: '菜单修改', type: 'F', orderNum: 2, perms: 'system:menu:edit', visible: true, status: 'normal' },
+  { id: 'BTN-MENU-REMOVE', parentId: 'MENU-SYS-MENU', name: '菜单删除', type: 'F', orderNum: 3, perms: 'system:menu:remove', visible: true, status: 'normal' },
+  { id: 'MENU-SYS-PERM', parentId: 'DIR-SYSTEM', name: '权限管理', type: 'C', orderNum: 2, path: '/system/permission', component: 'pages/system/PermissionManagePage', perms: 'system:role:list', visible: true, status: 'normal', builtin: true },
+  { id: 'BTN-ROLE-ADD', parentId: 'MENU-SYS-PERM', name: '角色新增', type: 'F', orderNum: 1, perms: 'system:role:add', visible: true, status: 'normal' },
+  { id: 'BTN-ROLE-EDIT', parentId: 'MENU-SYS-PERM', name: '角色修改', type: 'F', orderNum: 2, perms: 'system:role:edit', visible: true, status: 'normal' },
+  { id: 'BTN-ROLE-REMOVE', parentId: 'MENU-SYS-PERM', name: '角色删除', type: 'F', orderNum: 3, perms: 'system:role:remove', visible: true, status: 'normal' },
+  { id: 'BTN-ROLE-AUTH', parentId: 'MENU-SYS-PERM', name: '分配成员', type: 'F', orderNum: 4, perms: 'system:role:auth', visible: true, status: 'normal' },
+];
+
+const ALL_MENU_IDS = SYSTEM_MENU_SEED.map((menu) => menu.id);
+
+export const ROLE_SEED: Role[] = [
+  {
+    id: 'ROLE-ADMIN',
+    name: '平台超级管理员',
+    key: 'admin',
+    sort: 1,
+    status: 'normal',
+    dataScope: 'all',
+    menuIds: ALL_MENU_IDS,
+    remark: '内置超级管理员，拥有全部菜单、按钮与数据权限，不可停用或删除。',
+    builtin: true,
+    createdAt: '2026-01-06 09:00',
+    accounts: ['acc-admin'],
+    members: ['EMP-001'],
+  },
+  {
+    id: 'ROLE-QC',
+    name: '质控业务管理员',
+    key: 'qc_manager',
+    sort: 2,
+    status: 'normal',
+    dataScope: 'deptAndChild',
+    menuIds: [
+      'DIR-OVERVIEW', 'MENU-DASHBOARD', 'MENU-HOME',
+      'DIR-APPS', 'MENU-APPS', 'BTN-APP-ADD', 'BTN-APP-PUBLISH', 'MENU-APPROVALS', 'BTN-APPROVAL-DECIDE',
+      'DIR-DATA', 'MENU-APIS', 'BTN-API-REQUEST', 'MENU-GATEWAY', 'BTN-GATEWAY-DEBUG',
+      'DIR-SECURITY', 'MENU-IDENTITY', 'MENU-AUDIT',
+    ],
+    remark: '负责本区域质控应用审核、授权审批与日常治理，不具备系统管理权限。',
+    createdAt: '2026-03-18 10:20',
+    accounts: [],
+    members: ['EMP-004'],
+  },
+  {
+    id: 'ROLE-DATA',
+    name: '数据服务管理员',
+    key: 'data_ops',
+    sort: 3,
+    status: 'normal',
+    dataScope: 'custom',
+    dataScopeOrgs: ['广州金域', '四川金域', '北京金域'],
+    menuIds: [
+      'DIR-OVERVIEW', 'MENU-DASHBOARD', 'MENU-HOME',
+      'DIR-DATA', 'MENU-APIS', 'BTN-API-REQUEST', 'MENU-GATEWAY', 'BTN-GATEWAY-DEBUG',
+      'DIR-SECURITY', 'MENU-AUDIT', 'BTN-AUDIT-EXPORT',
+    ],
+    remark: '负责数据接口开放、网关策略与调用审计，可按自定组织范围授权数据。',
+    createdAt: '2026-05-09 14:05',
+    accounts: [],
+    members: ['EMP-003'],
+  },
+  {
+    id: 'ROLE-USER',
+    name: '普通用户',
+    key: 'user',
+    sort: 4,
+    status: 'normal',
+    dataScope: 'self',
+    menuIds: [
+      'DIR-OVERVIEW', 'MENU-DASHBOARD', 'MENU-HOME',
+      'DIR-APPS', 'MENU-APPS', 'BTN-APP-ADD', 'MENU-APPROVALS',
+      'DIR-DATA', 'MENU-APIS', 'BTN-API-REQUEST',
+    ],
+    remark: '经统一身份认证的普通质控人员，仅可使用已授权应用与数据接口。',
+    createdAt: '2026-01-06 09:00',
+    accounts: ['acc-user'],
+    members: ['EMP-002', 'EMP-005'],
+  },
+];

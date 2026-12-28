@@ -19,11 +19,10 @@ const fillCaptcha = async (page) => {
 
 const login = async (page, role) => {
   const admin = role === 'admin';
-  await page.locator('.login-role-card', { hasText: admin ? '平台管理员' : '普通用户' }).click();
-  await page.locator('#login-username').fill('qa-user');
+  await page.locator('#login-username').fill(admin ? 'admin' : 'qa-user');
   await page.locator('#login-password').fill('qa-pass');
   await fillCaptcha(page);
-  await page.getByRole('button', { name: admin ? /进入平台管理员工作台/ : /进入普通用户工作台/ }).click();
+  await page.locator('.login-submit').click();
   await page.locator(admin ? '.hero-panel' : '.user-dashboard').waitFor();
 };
 
@@ -33,7 +32,6 @@ const page = await desktop.newPage();
 await page.goto(base + '/login', { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
-await page.locator('.login-role-card', { hasText: '普通用户' }).click();
 await shot(page, 'login');
 await login(page, 'user');
 await shot(page, 'user-dashboard');
@@ -59,6 +57,8 @@ for (const [route, name, ready] of [
   ['/gateway', 'gateway', '.page-title'],
   ['/identity', 'identity', '.page-title'],
   ['/audit', 'audit', '.page-title'],
+  ['/system/menu', 'system-menu', '.sys-table'],
+  ['/system/permission', 'system-permission', '.perm-layout'],
 ]) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
   await page.locator(ready).first().waitFor();
@@ -95,7 +95,6 @@ await flow.close();
 const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1 });
 const m = await mobile.newPage();
 await m.goto(base + '/login', { waitUntil: 'networkidle' });
-await m.locator('.login-role-card', { hasText: '普通用户' }).click();
 await shot(m, 'login-mobile');
 await login(m, 'user');
 await shot(m, 'user-dashboard-mobile');

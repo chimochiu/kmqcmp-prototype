@@ -27,25 +27,31 @@ await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
 assert(pathname() === '/login', 'unauthenticated root should redirect to /login');
 assert((await page.locator('.login-panel h2').innerText()).includes('登录 KMQCMP'), 'login panel renders');
-assert((await page.locator('.login-role-card').count()) === 2, 'login offers two role entry cards');
+assert((await page.locator('.login-role-card').count()) === 0, 'login no longer offers role selection cards');
+assert((await page.locator('.login-role-tabs, .kmlas-login-tabs').count()) === 0, 'role tab strip is removed from the login page');
+assert((await page.locator('.kmlas-role-note').innerText()).includes('按账号权限自动进入对应工作台'), 'login explains the role is derived from the account');
+assert(
+  await page.locator('.kmlas-card-brand img').first().evaluate((img) => img.complete && img.naturalWidth > 0),
+  'generated brand logo image renders in the login card',
+);
 assert(
   await page.locator('.kmlas-parent-lockup img').evaluate((img) => img.complete && img.naturalWidth === 800),
   'official KingMed logo is loaded in the login brand lockup',
 );
 assert(!(await bodyText()).includes('智能体'), 'login page must not mention agents');
-log('unauthenticated guard and role-separated login render');
+log('unauthenticated guard and account-based login render (no role tabs, generated logo)');
 
 assert(
   (await page.locator('#login-username').inputValue()) === '' && (await page.locator('#login-password').inputValue()) === '',
   'login form starts empty with no pre-filled credentials',
 );
-await page.getByRole('button', { name: /进入普通用户工作台/ }).click();
+await page.locator('.login-submit').click();
 await page.locator('.login-error').waitFor();
 assert((await page.locator('.login-error').innerText()).includes('请输入登录账号'), 'empty credentials show an inline error');
 await page.locator('#login-username').fill('qc-user');
 await page.locator('#login-password').fill(password);
 await fillCaptcha();
-await page.getByRole('button', { name: /进入普通用户工作台/ }).click();
+await page.locator('.login-submit').click();
 await page.locator('.user-dashboard').waitFor();
 assert(pathname() === '/', 'user lands on the personal workspace');
 assert((await page.locator('.user-hero h1').innerText()).includes('江岚'), 'user dashboard greets the logged-in user');
@@ -140,11 +146,10 @@ log('admin-only routes and menu items are blocked for ordinary users');
 await page.locator('button[aria-label="退出登录"]').click();
 await page.locator('.login-page').waitFor();
 assert(pathname() === '/login', 'logout returns to the login page');
-await page.locator('.login-role-card', { hasText: '普通用户' }).click();
 await page.locator('#login-username').fill('qc-user');
 await page.locator('#login-password').fill(password);
 await fillCaptcha();
-await page.getByRole('button', { name: /进入普通用户工作台/ }).click();
+await page.locator('.login-submit').click();
 await page.locator('.user-dashboard').waitFor();
 
 await page.locator('.user-hero-actions .btn-lime').click();
@@ -189,20 +194,25 @@ log('upload feeds personal workspace counts but is not shared before publication
 
 await page.locator('button[aria-label="退出登录"]').click();
 await page.locator('.login-page').waitFor();
-await page.locator('.login-role-card', { hasText: '平台管理员' }).click();
-assert((await page.locator('#login-username').inputValue()) === '', 'role switch keeps the form blank (no pre-filled account)');
-await page.locator('#login-username').fill('qc-admin');
+assert(
+  (await page.locator('#login-username').inputValue()) === '' && (await page.locator('#login-password').inputValue()) === '',
+  'login form stays blank after logout (no pre-filled account)',
+);
+await page.locator('#login-username').fill('admin');
 await page.locator('#login-password').fill(password);
 await fillCaptcha();
-await page.getByRole('button', { name: /进入平台管理员工作台/ }).click();
+await page.locator('.login-submit').click();
 await page.locator('.hero-panel').waitFor();
-assert((await navLabels()).join('|') === '工作台|应用广场|应用管理|授权审批|数据接口中心|统一 API 网关|身份与权限|安全审计', 'admin sees the full governance navigation');
+assert(
+  (await navLabels()).join('|') === '工作台|应用广场|应用管理|授权审批|数据接口中心|统一 API 网关|身份与权限|安全审计|菜单管理|权限管理',
+  'admin sees the full governance navigation including system management',
+);
 const adminIdentity = await page.locator('.topbar-identity').innerText();
 assert(adminIdentity.includes('林知夏') && adminIdentity.includes('集团质量管理部') && adminIdentity.includes('平台管理员'), 'admin top-right shows name, subsidiary and role');
 assert(!(await bodyText()).includes('一期能力') && !(await bodyText()).includes('建设路线') && !(await bodyText()).includes('平台底座'), 'admin workspace has no phase or roadmap menu wording');
 assert(!(await bodyText()).includes('智能体'), 'admin workspace must not mention agents');
 const menuGroups = await page.locator('.ry-menu-label').allInnerTexts();
-assert(menuGroups.join('|') === '总览|应用管理|数据服务|安全与组织', 'sidebar groups use the formal RuoYi-style menu structure');
+assert(menuGroups.join('|') === '总览|应用管理|数据服务|安全与组织|系统管理', 'sidebar groups use the formal RuoYi-style menu structure');
 const crumbText = await page.locator('.ry-breadcrumb').innerText();
 assert(crumbText.includes('首页') && crumbText.includes('工作台'), 'topbar breadcrumb reflects the current page');
 assert(await page.locator('.ry-tags-view').isVisible(), 'multi-tab view is visible below the topbar');
@@ -225,7 +235,7 @@ await page.getByRole('button', { name: '关闭 授权审批' }).click();
 await page.waitForTimeout(150);
 assert(!page.url().includes('/approvals'), 'closing the active tag returns to the previous tag');
 await page.screenshot({ path: 'qa/screens/v5-admin-dashboard.png', fullPage: true });
-log('admin login is separate and shows governance navigation plus identity in top-right');
+log('admin account is recognised automatically and shows governance navigation plus identity in top-right');
 
 await page.goto(base + '/home', { waitUntil: 'networkidle' });
 await page.locator('.hub-hero').waitFor();
@@ -275,7 +285,83 @@ assert((await page.locator('.hub-app-card').count()) === 6, 'approved shared app
 assert((await page.locator('.hub-app-card', { hasText: '质控问答验证助手' }).count()) === 1, 'new shared app card is present');
 log('admin review publishes uploaded app to the shared hub');
 
-const adminRoutes = ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit'];
+// ---- 系统管理：菜单管理 + 权限管理（RuoYi 式内置系统管理）
+await page.goto(base + '/system/menu', { waitUntil: 'networkidle' });
+await page.locator('.sys-table').waitFor();
+assert((await page.locator('.sys-kpi').count()) === 4, 'menu management shows four KPI cards');
+assert((await page.locator('.sys-table tbody tr').count()) >= 28, 'menu tree lists directories, menus and button permissions');
+await page.locator('.sys-search input').fill('网关');
+await page.waitForTimeout(200);
+assert(
+  (await page.locator('.sys-table tbody tr').count()) === 2
+    && (await page.locator('.sys-table tbody tr').first().innerText()).includes('数据服务'),
+  'menu search keeps matched rows together with their ancestor directory',
+);
+await page.locator('.sys-search input').fill('');
+await page.waitForTimeout(150);
+assert((await page.locator('.sys-table tbody tr').count()) >= 28, 'clearing the search restores the full menu tree');
+
+const auditMenuRow = page.locator('.sys-table tbody tr', { hasText: '安全审计' }).first();
+await auditMenuRow.locator('.sys-switch').first().click();
+await page.waitForTimeout(250);
+assert(!(await navLabels()).includes('安全审计'), 'hiding a menu removes it from the sidebar navigation');
+await auditMenuRow.locator('.sys-switch').first().click();
+await page.waitForTimeout(250);
+assert((await navLabels()).includes('安全审计'), 'showing the menu restores the sidebar navigation');
+
+const builtinMenuRow = page.locator('.sys-table tbody tr', { hasText: '菜单管理' }).first();
+assert(await builtinMenuRow.locator('.sys-switch').first().isDisabled(), 'builtin menu status switches are protected');
+assert(await builtinMenuRow.locator('.sys-link.danger').isDisabled(), 'builtin menus cannot be deleted');
+
+await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('#menu-name').fill('质控看板');
+await page.locator('#menu-path').fill('/system/qc-board');
+await page.locator('#menu-perms').fill('system:qcboard:list');
+await page.locator('.modal').getByRole('button', { name: '确定新增' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await page.waitForTimeout(250);
+assert((await page.locator('.sys-table tbody tr', { hasText: '质控看板' }).count()) === 1, 'a new menu is appended to the tree');
+
+await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('#menu-name').fill('重复权限校验');
+await page.locator('#menu-path').fill('/system/dup');
+await page.locator('#menu-perms').fill('system:qcboard:list');
+await page.locator('.modal').getByRole('button', { name: '确定新增' }).click();
+await page.locator('.sys-form-error').waitFor();
+assert((await page.locator('.sys-form-error').innerText()).includes('已被其他菜单使用'), 'duplicate permission keys are rejected');
+await page.getByRole('button', { name: '取消' }).click();
+
+const createdMenuRow = page.locator('.sys-table tbody tr', { hasText: '质控看板' }).first();
+await createdMenuRow.locator('.sys-link.danger').click();
+await page.locator('.modal').getByRole('button', { name: '确认删除' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await page.waitForTimeout(200);
+assert((await page.locator('.sys-table tbody tr', { hasText: '质控看板' }).count()) === 0, 'deleting a menu removes it from the tree');
+await page.screenshot({ path: 'qa/screens/v5-system-menu.png', fullPage: true });
+log('menu management: tree, search, visibility toggle, builtin protection, create/validate/delete');
+
+await page.goto(base + '/system/permission', { waitUntil: 'networkidle' });
+await page.locator('.perm-layout').waitFor();
+assert((await page.locator('.perm-role-card').count()) === 4, 'permission page lists the four built-in roles');
+assert((await page.locator('.perm-role-card', { hasText: '平台超级管理员' }).count()) === 1, 'built-in super admin role is present');
+await page.locator('.perm-role-card', { hasText: '普通用户' }).click();
+await page.waitForTimeout(250);
+assert((await page.locator('.perm-tab').count()) === 3, 'role detail exposes menu, data scope and member tabs');
+assert((await page.locator('.perm-tree-row').count()) >= 10, 'menu permission tree renders the role grants');
+const apiGrantNode = page.locator('.perm-tree-row', { hasText: '数据接口中心' }).first();
+assert((await apiGrantNode.locator('.perm-check').getAttribute('class'))?.includes('is-checked'), 'ordinary user role is granted the data API center');
+await apiGrantNode.locator('.perm-check').click();
+await page.locator('.perm-tree-toolbar .btn-primary').click();
+await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((node) => node.textContent?.includes('权限已保存')));
+await page.screenshot({ path: 'qa/screens/v5-system-permission.png', fullPage: true });
+
+await page.locator('.perm-tab', { hasText: '数据权限' }).click();
+assert((await page.locator('.perm-scope-option').count()) === 5, 'data scope offers the five RuoYi data scope options');
+await page.locator('.perm-tab', { hasText: '成员授权' }).click();
+assert((await page.locator('.perm-member-row').count()) >= 1, 'member tab lists authorised members');
+log('permission management: roles, menu/button tree, data scope, member grants, permission save');
+
+const adminRoutes = ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit', '/system/menu', '/system/permission'];
 const overflow = [];
 for (const route of adminRoutes) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
@@ -292,12 +378,22 @@ log('admin routes stay within the viewport from desktop to mobile');
 
 await page.locator('button[aria-label="退出登录"]').click();
 await page.locator('.login-page').waitFor();
-await page.locator('.login-role-card', { hasText: '普通用户' }).click();
 await page.locator('#login-username').fill('qc-user');
 await page.locator('#login-password').fill(password);
 await fillCaptcha();
-await page.getByRole('button', { name: /进入普通用户工作台/ }).click();
+await page.locator('.login-submit').click();
 await page.locator('.user-dashboard').waitFor();
+assert(
+  (await navLabels()).join('|') === '工作台|应用广场|我的应用|我的申请',
+  'revoking a menu permission narrows the ordinary user navigation',
+);
+await page.goto(base + '/apis', { waitUntil: 'networkidle' });
+await page.locator('.user-dashboard').waitFor();
+assert(pathname() === '/', 'route guard blocks a page that was revoked from the role permissions');
+await page.goto(base + '/system/menu', { waitUntil: 'networkidle' });
+await page.locator('.user-dashboard').waitFor();
+assert(pathname() === '/', 'ordinary user cannot reach the system management pages');
+log('role permission changes take effect on the sidebar, route guard and system pages');
 const userRoutes = ['/', '/home', '/apps', '/apis', '/approvals'];
 for (const route of userRoutes) {
   await page.goto(base + route, { waitUntil: 'networkidle' });

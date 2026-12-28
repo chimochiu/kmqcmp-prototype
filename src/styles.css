@@ -104,6 +104,7 @@ svg { flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 23px 20px 16px; }
 .brand-symbol { width: 38px; height: 38px; display: block; flex: 0 0 38px; }
 .brand-symbol svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.16)); }
+.brand-symbol img { width: 100%; height: 100%; display: block; object-fit: contain; border-radius: 26%; }
 .brand-copy { display: flex; flex-direction: column; gap: 1px; line-height: 1.15; }
 .brand-copy strong { font-size: 18px; letter-spacing: 0.11em; color: #fbfffc; font-weight: 700; }
 .brand-copy span { font-size: 10.5px; letter-spacing: 0.11em; color: #9bb9af; }

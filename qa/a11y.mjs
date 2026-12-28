@@ -34,18 +34,16 @@ const fillCaptcha = async () => {
 
 const login = async (role) => {
   const admin = role === 'admin';
-  await page.locator('.login-role-card', { hasText: admin ? '平台管理员' : '普通用户' }).click();
-  await page.locator('#login-username').fill('qa-user');
+  await page.locator('#login-username').fill(admin ? 'admin' : 'qa-user');
   await page.locator('#login-password').fill('qa-pass');
   await fillCaptcha();
-  await page.getByRole('button', { name: admin ? /进入平台管理员工作台/ : /进入普通用户工作台/ }).click();
+  await page.locator('.login-submit').click();
   await page.locator(admin ? '.hero-panel' : '.user-dashboard').waitFor();
 };
 
 await page.goto(base + '/login', { waitUntil: 'networkidle' });
 await page.evaluate(() => localStorage.clear());
 await page.reload({ waitUntil: 'networkidle' });
-await page.locator('.login-role-card', { hasText: '普通用户' }).click();
 await scan('login');
 
 await login('user');
@@ -69,7 +67,7 @@ await page.keyboard.press('Escape');
 await page.locator('button[aria-label="退出登录"]').click();
 await page.locator('.login-page').waitFor();
 await login('admin');
-for (const route of ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit']) {
+for (const route of ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit', '/system/menu', '/system/permission']) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
   await scan('admin ' + route);
 }
@@ -82,6 +80,19 @@ await scan('admin unshared app drawer');
 await page.goto(base + '/apis?api=INSTRUMENT_PROFILE_GET', { waitUntil: 'networkidle' });
 await page.locator('.drawer').waitFor();
 await scan('admin API drawer');
+await page.goto(base + '/system/menu', { waitUntil: 'networkidle' });
+await page.locator('.sys-table').waitFor();
+await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('.modal').waitFor();
+await scan('admin menu editor');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.goto(base + '/system/permission', { waitUntil: 'networkidle' });
+await page.locator('.perm-layout').waitFor();
+await page.locator('.perm-role-card', { hasText: '质控业务管理员' }).click();
+await page.waitForTimeout(200);
+await scan('admin role permissions');
+await page.locator('.perm-tab', { hasText: '成员授权' }).click();
+await scan('admin role members');
 
 await browser.close();
 if (violations.length) {

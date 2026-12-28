@@ -1,0 +1,5 @@
+Minimal flat vector app icon for a group-wide medical quality control management platform, 1:1 square, perfectly centered, no text, no letters, no numbers, no watermark, no drop shadow outside the tile.
+
+Subject: a single rounded-square tile (about 76% of the canvas, generous white margin around it) filled with a smooth emerald-to-teal gradient from #00A693 (top-left) to #007D6C (bottom-right), subtle soft highlight at the top-left corner. Inside the tile, a bold white continuous line forms a clean hexagon outline with a sharp heartbeat / quality pulse line crossing its center (thick rounded strokes, generous white space inside). One small warm-orange dot (#F39423) sits at the upper-right end of the pulse as a refined accent. Subtle glass-like emerald sheen on one hexagon edge is optional.
+
+Style: premium corporate biotech, flat modern icon, crisp edges, balanced geometry, strong silhouette, highly legible at 28–48 px. Pure white background outside the tile. No 3D render, no photorealism, no text, no letters, no people, no robots, no purple, no dark background, no extra decorations, no border frame.

@@ -2,6 +2,43 @@
 
 从 v4.0.0 起，每个原型交付版本都会保存源码、构建产物、截图和验证记录到 `versions/<版本号>/`。
 
+## v5.3.0 · 2026-12-28
+
+**定位**：生成新系统 Logo、登录页去角色选项卡（按账号自动分角色）、内置 RuoYi 式「菜单管理 / 权限管理」。
+
+### 新增
+
+- **系统 Logo**：按 `docs/prompts/brand-logo.prompt.txt` 生成品牌图标（圆角方形绿渐变 `#00A693 → #007D6C`、白色六边形轮廓 + 心电脉冲、右上橙色圆点 `#F39423`），输出 `public/brand-logo.png`（512×512，透明圆角）与 `public/brand-logo.webp`；`BrandMark` 改为渲染该图标，`index.html` favicon 同步替换。
+- **菜单管理** `/system/menu`：RuoYi `sys_menu` 模型（目录 M / 菜单 C / 按钮 F），5 个目录 + 10 个菜单 + 13 个按钮权限共 28 项；KPI 条、关键字搜索（保留命中项及祖先）、类型筛选、树表展开折叠、显示/状态开关、新增/修改/新增下级/删除（级联回收下级与角色授权）、权限标识唯一校验、内置项保护。
+- **权限管理** `/system/permission`：RuoYi `sys_role` 模型（平台超级管理员 / 质控业务管理员 / 数据服务管理员 / 普通用户）；角色列表 + 详情四指标，三个 Tab：菜单与按钮权限树（父子联动、半选、全选/全不选）、数据权限（全部 / 自定 / 本部门 / 本部门及以下 / 仅本人 + 自定组织）、成员授权（内置账号 + 授权成员增删）。
+- `src/pages/system/`、`src/styles-system.css`：系统管理页面与样式。
+- `src/types.ts` 新增 `SystemMenu` / `Role` / `MenuType` / `DataScopeType` 等类型；`src/data.ts` 新增 `SYSTEM_MENU_SEED`、`ROLE_SEED`。
+- `src/lib/nav.ts` 新增 RBAC 链路：`visibleMenuIds` → `allowedPathsFor(账号 → 角色 → menuIds → 可见菜单)` → 导航 / 路由守卫；`countRolePermissions` 统计角色权限点。
+- `AppContext` 新增 `saveMenu` / `removeMenu` / `toggleMenuStatus` / `toggleMenuVisible` / `saveRole` / `removeRole` / `setRoleMenus` / `setRoleDataScope` / `addRoleMembers` / `removeRoleMember`，全部写入安全审计；`STORAGE_VERSION` 升至 5。
+
+### 调整
+
+- **登录页去角色选项卡**：删除「普通用户登录 / 平台管理员登录」双卡片与 `role` 选择逻辑，改为按登录账号自动识别角色并进入对应工作台；新增提示条「按账号权限自动进入对应工作台」；登录按钮文案统一为「登录」。
+- **登录卡下移**：`styles-login-reference.css` 顶部留白改为 `clamp(128px, 22vh, 232px)`，卡片整体下移，品牌区与卡片间距略收紧。
+- **路由守卫改为按权限放行**：`AdminOnly` 替换为 `RequirePath`，`/home`、`/apps`、`/apis`、`/approvals`、`/gateway`、`/identity`、`/audit`、`/system/menu`、`/system/permission` 均按角色菜单权限判定，无权限重定向回工作台。
+- 侧栏新增「系统管理」分组（菜单管理 / 权限管理）；普通用户「应用管理」组显示为「我的工作」（我的应用 / 我的申请）。
+- 修复权限页指标辅助文字对比度（`#7b8490 → #5f6b76`，WCAG AA 通过）。
+- 版本号升为 `5.3.0`（`package.json`、`package-lock.json`、侧栏与页脚版本标记）。
+
+### 验证
+
+- `npm run qa:v5`：17 组交互检查通过（新增菜单管理、权限管理、权限变更实时生效三组）。
+- `npm run qa:a11y`：登录页 + 普通用户 5 页 + 管理员 10 页 + 弹层/详情，共 25 个界面状态；axe-core WCAG A/AA 0 违规。
+- `npm run build`：TypeScript 检查与生产构建通过。
+- `npm run qa:capture`：重新生成 21 张文档截图（新增 `system-menu.png`、`system-permission.png`）。
+
+### 产物
+
+- 版本包：`versions/v5.3.0/kmqcmp-prototype-v5.3.0.zip`
+- 发布说明：`versions/v5.3.0/RELEASE_NOTES.md`
+- Logo：`public/brand-logo.png`、`public/brand-logo.webp`
+- 方案：`docs/prompts/brand-logo.prompt.txt`
+
 ## v5.2.0 · 2026-12-28
 
 **定位**：登录页换用新生成的全幅系统背景图（玻璃实验台主视觉）。

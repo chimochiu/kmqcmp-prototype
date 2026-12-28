@@ -9,8 +9,10 @@ import {
   GATEWAY_LOG_SEED,
   ORG_TREE,
   RISK_SEED,
+  ROLE_SEED,
   STAFF_SEED,
   SYNC_LOG_SEED,
+  SYSTEM_MENU_SEED,
 } from '../data';
 import type {
   Account,
@@ -20,16 +22,18 @@ import type {
   Approval,
   AuditEvent,
   DataScope,
+  DataScopeType,
   GatewayLog,
   RiskAlert,
+  Role,
   StaffMember,
   SyncLog,
-  UserRole,
+  SystemMenu,
 } from '../types';
 
 const STORAGE_KEY = 'kmqcp_demo_v1';
-// v5: RuoYi 式系统外壳 + 金域品牌色卡，沿用演示登录态与业务数据。
-const STORAGE_VERSION = 4;
+// v5.3: 增加系统管理（菜单树 / 角色权限），本地演示态升级到第 5 版。
+const STORAGE_VERSION = 5;
 
 interface DemoState {
   apps: AppRecord[];
@@ -39,6 +43,8 @@ interface DemoState {
   riskAlerts: RiskAlert[];
   syncLogs: SyncLog[];
   staff: StaffMember[];
+  menus: SystemMenu[];
+  roles: Role[];
   lastSync: string;
   todayCalls: number;
   currentAccountId: string | null;
@@ -52,6 +58,8 @@ const seedState = (): DemoState => ({
   riskAlerts: structuredClone(RISK_SEED),
   syncLogs: structuredClone(SYNC_LOG_SEED),
   staff: structuredClone(STAFF_SEED),
+  menus: structuredClone(SYSTEM_MENU_SEED),
+  roles: structuredClone(ROLE_SEED),
   lastSync: '2026-12-24 09:30:04',
   todayCalls: 16842,
   currentAccountId: null,
@@ -106,7 +114,7 @@ interface AppContextValue {
   state: DemoState;
   currentUser: Account | null;
   toasts: ToastItem[];
-  login: (username: string, password: string, role: UserRole) => { ok: boolean; message?: string };
+  login: (username: string, password: string) => { ok: boolean; message?: string };
   logout: () => void;
   addApp: (input: NewAppInput) => AppRecord;
   launchApp: (id: string) => void;
@@ -117,8 +125,25 @@ interface AppContextValue {
   resolveRisk: (id: string) => void;
   completeSync: () => void;
   resetDemo: () => void;
+  saveMenu: (menu: SystemMenu, isNew: boolean) => MutationResult;
+  removeMenu: (id: string) => MutationResult;
+  toggleMenuStatus: (id: string) => MutationResult;
+  toggleMenuVisible: (id: string) => MutationResult;
+  saveRole: (role: Role, isNew: boolean) => MutationResult;
+  removeRole: (id: string) => MutationResult;
+  setRoleMenus: (roleId: string, menuIds: string[]) => MutationResult;
+  setRoleDataScope: (roleId: string, scope: DataScopeType, orgs?: string[]) => MutationResult;
+  addRoleMembers: (roleId: string, staffIds: string[]) => MutationResult;
+  removeRoleMember: (roleId: string, staffId: string) => MutationResult;
   toast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: number) => void;
+}
+
+export interface MutationResult {
+  ok: boolean;
+  message?: string;
+  /** 新增记录时返回生成的 id（如新增角色）。 */
+  id?: string;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -273,10 +298,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [state.currentAccountId],
   );
 
-  const login = useCallback((username: string, password: string, role: UserRole) => {
-    if (!username.trim() || !password) return { ok: false, message: '请输入账号和密码。' };
-    const account = ACCOUNTS.find((item) => item.role === role);
-    if (!account) return { ok: false, message: '当前身份暂不可用，请稍后重试。' };
+  // 不再让用户选择身份：按账号匹配所属账号与角色，自动进入对应工作台。
+  const login = useCallback((username: string, password: string) => {
+    const name = username.trim().toLowerCase();
+    if (!name || !password) return { ok: false, message: '请输入账号和密码。' };
+    const account = ACCOUNTS.find((item) => item.username.toLowerCase() === name)
+      ?? ACCOUNTS.find((item) => item.role === 'admin' && name.includes(item.username.toLowerCase()))
+      ?? ACCOUNTS.find((item) => item.role === 'user');
+    if (!account) return { ok: false, message: '当前账号暂不可用，请稍后重试。' };
     setState((current) => ({ ...current, currentAccountId: account.id }));
     return { ok: true };
   }, []);
@@ -721,6 +750,290 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+
+  const systemAudit = (
+    action: string,
+    apiName: string,
+    reason: string,
+    actor: string,
+  ): AuditEvent => ({
+    id: `AUD-${Date.now()}-${Math.random().toString(16).slice(2, 6)}`,
+    time: nowTimeSeconds(),
+    traceId: makeTraceId(),
+    actor,
+    actorType: '用户',
+    appName: '系统管理',
+    apiName,
+    action,
+    scope: '集团质量管理部 / 系统管理',
+    result: 'success',
+    risk: 'normal',
+    ip: '10.20.1.26',
+    reason,
+  });
+
+  const saveMenu = useCallback((menu: SystemMenu, isNew: boolean): MutationResult => {
+    const name = menu.name.trim();
+    const path = menu.path?.trim() ?? '';
+    const perms = menu.perms?.trim() ?? '';
+    if (!name) return { ok: false, message: '请输入菜单名称。' };
+    if (menu.type !== 'F' && !path) return { ok: false, message: '目录与菜单需要填写路由地址。' };
+    if (menu.type === 'F' && !perms) return { ok: false, message: '按钮需要填写权限标识。' };
+    if (menu.parentId && !state.menus.some((item) => item.id === menu.parentId)) {
+      return { ok: false, message: '上级菜单不存在，请重新选择。' };
+    }
+    if (menu.parentId === menu.id) return { ok: false, message: '上级菜单不能选择自身。' };
+    const siblings = state.menus.filter((item) => item.parentId === menu.parentId && item.id !== menu.id);
+    if (siblings.some((item) => item.name === name)) return { ok: false, message: '同级下已存在同名菜单。' };
+    if (perms && state.menus.some((item) => item.id !== menu.id && item.perms === perms)) {
+      return { ok: false, message: `权限标识 ${perms} 已被其他菜单使用。` };
+    }
+    const actor = currentUser?.name ?? '系统';
+    const record: SystemMenu = {
+      ...menu,
+      name,
+      path: menu.type === 'F' ? undefined : path,
+      component: menu.type === 'C' ? menu.component?.trim() || undefined : undefined,
+      perms: menu.type === 'M' ? undefined : perms || undefined,
+      orderNum: Number.isFinite(menu.orderNum) ? Math.max(0, Math.round(menu.orderNum)) : 0,
+    };
+    if (isNew) {
+      const id = `MENU-${Date.now().toString(36).toUpperCase()}`;
+      record.id = id;
+      setState((current) => ({
+        ...current,
+        menus: [...current.menus, record],
+        roles: current.roles.map((role) => (
+          role.builtin ? { ...role, menuIds: [...role.menuIds, id] } : role
+        )),
+        audit: [
+          systemAudit('菜单新增', '菜单管理', `新增${record.type === 'M' ? '目录' : record.type === 'C' ? '菜单' : '按钮'}「${name}」`, actor),
+          ...current.audit,
+        ],
+      }));
+      return { ok: true, message: `菜单「${name}」已新增` };
+    }
+    setState((current) => ({
+      ...current,
+      menus: current.menus.map((item) => (item.id === record.id ? record : item)),
+      audit: [
+        systemAudit('菜单修改', '菜单管理', `修改「${name}」的菜单配置与权限标识`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `菜单「${name}」已保存` };
+  }, [state.menus, currentUser]);
+
+  const removeMenu = useCallback((id: string): MutationResult => {
+    const target = state.menus.find((item) => item.id === id);
+    if (!target) return { ok: false, message: '菜单不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置菜单不可删除。' };
+    const ids = new Set<string>([id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const item of state.menus) {
+        if (item.parentId && ids.has(item.parentId) && !ids.has(item.id)) {
+          ids.add(item.id);
+          grew = true;
+        }
+      }
+    }
+    const removedCount = ids.size;
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      menus: current.menus.filter((item) => !ids.has(item.id)),
+      roles: current.roles.map((role) => ({
+        ...role,
+        menuIds: role.menuIds.filter((menuId) => !ids.has(menuId)),
+      })),
+      audit: [
+        systemAudit('菜单删除', '菜单管理', `删除「${target.name}」及其下级共 ${removedCount} 项，并同步回收角色授权`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `已删除「${target.name}」${removedCount > 1 ? `及 ${removedCount - 1} 项下级` : ''}` };
+  }, [state.menus, currentUser]);
+
+  const toggleMenuStatus = useCallback((id: string): MutationResult => {
+    const target = state.menus.find((item) => item.id === id);
+    if (!target) return { ok: false, message: '菜单不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置菜单不可停用。' };
+    const next = target.status === 'normal' ? 'disabled' : 'normal';
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      menus: current.menus.map((item) => (item.id === id ? { ...item, status: next } : item)),
+      audit: [
+        systemAudit('菜单状态', '菜单管理', `${next === 'normal' ? '启用' : '停用'}「${target.name}」`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `「${target.name}」已${next === 'normal' ? '启用' : '停用'}` };
+  }, [state.menus, currentUser]);
+
+  const toggleMenuVisible = useCallback((id: string): MutationResult => {
+    const target = state.menus.find((item) => item.id === id);
+    if (!target) return { ok: false, message: '菜单不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置菜单不可隐藏。' };
+    const next = !target.visible;
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      menus: current.menus.map((item) => (item.id === id ? { ...item, visible: next } : item)),
+      audit: [
+        systemAudit('菜单显示', '菜单管理', `${next ? '显示' : '隐藏'}「${target.name}」`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `「${target.name}」已${next ? '显示' : '隐藏'}` };
+  }, [state.menus, currentUser]);
+
+  const saveRole = useCallback((role: Role, isNew: boolean): MutationResult => {
+    const name = role.name.trim();
+    const key = role.key.trim();
+    if (!name) return { ok: false, message: '请输入角色名称。' };
+    if (!key) return { ok: false, message: '请输入权限字符。' };
+    if (!/^[a-z][a-z0-9_]*$/.test(key)) return { ok: false, message: '权限字符需以小写字母开头，仅包含小写字母、数字与下划线。' };
+    if (state.roles.some((item) => item.id !== role.id && item.key === key)) {
+      return { ok: false, message: `权限字符 ${key} 已被其他角色使用。` };
+    }
+    const existing = state.roles.find((item) => item.id === role.id);
+    if (!isNew && existing?.builtin) return { ok: false, message: '内置角色不可修改。' };
+    const actor = currentUser?.name ?? '系统';
+    const record: Role = {
+      ...role,
+      name,
+      key,
+      sort: Number.isFinite(role.sort) ? Math.max(0, Math.round(role.sort)) : 0,
+      remark: role.remark?.trim() || undefined,
+    };
+    if (isNew) {
+      const id = `ROLE-${Date.now().toString(36).toUpperCase()}`;
+      const now = new Date();
+      record.id = id;
+      record.createdAt = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${nowTimeSeconds().slice(0, 5)}`;
+      record.accounts = [];
+      record.members = [];
+      record.builtin = false;
+      record.menuIds = ['DIR-OVERVIEW', 'MENU-DASHBOARD', 'MENU-HOME'];
+      setState((current) => ({
+        ...current,
+        roles: [...current.roles, record],
+        audit: [
+          systemAudit('角色新增', '权限管理', `新增角色「${name}」（${key}）`, actor),
+          ...current.audit,
+        ],
+      }));
+      return { ok: true, message: `角色「${name}」已新增`, id };
+    }
+    setState((current) => ({
+      ...current,
+      roles: current.roles.map((item) => (item.id === record.id ? { ...item, ...record, accounts: item.accounts, members: item.members, builtin: item.builtin, menuIds: item.menuIds } : item)),
+      audit: [
+        systemAudit('角色修改', '权限管理', `修改角色「${name}」的基础信息`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `角色「${name}」已保存` };
+  }, [state.roles, currentUser]);
+
+  const removeRole = useCallback((id: string): MutationResult => {
+    const target = state.roles.find((item) => item.id === id);
+    if (!target) return { ok: false, message: '角色不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置角色不可删除。' };
+    if (target.accounts.length > 0) return { ok: false, message: '该角色仍绑定登录账号，无法删除。' };
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      roles: current.roles.filter((item) => item.id !== id),
+      audit: [
+        systemAudit('角色删除', '权限管理', `删除角色「${target.name}」（${target.key}），成员授权同步解除`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `角色「${target.name}」已删除` };
+  }, [state.roles, currentUser]);
+
+  const setRoleMenus = useCallback((roleId: string, menuIds: string[]): MutationResult => {
+    const target = state.roles.find((item) => item.id === roleId);
+    if (!target) return { ok: false, message: '角色不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置超级管理员默认拥有全部权限，无需调整。' };
+    const valid = new Set(state.menus.map((item) => item.id));
+    const next = Array.from(new Set(menuIds.filter((id) => valid.has(id))));
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      roles: current.roles.map((role) => (role.id === roleId ? { ...role, menuIds: next } : role)),
+      audit: [
+        systemAudit('角色授权', '权限管理', `调整「${target.name}」的菜单与按钮权限，共 ${next.length} 项`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `「${target.name}」权限已保存` };
+  }, [state.roles, state.menus, currentUser]);
+
+  const setRoleDataScope = useCallback((roleId: string, scope: DataScopeType, orgs?: string[]): MutationResult => {
+    const target = state.roles.find((item) => item.id === roleId);
+    if (!target) return { ok: false, message: '角色不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置超级管理员默认为全部数据权限。' };
+    if (scope === 'custom' && (!orgs || orgs.length === 0)) {
+      return { ok: false, message: '自定数据权限至少需要勾选一个组织。' };
+    }
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      roles: current.roles.map((role) => (role.id === roleId
+        ? { ...role, dataScope: scope, dataScopeOrgs: scope === 'custom' ? orgs : undefined }
+        : role)),
+      audit: [
+        systemAudit('数据权限', '权限管理', `调整「${target.name}」的数据权限范围`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `「${target.name}」数据权限已保存` };
+  }, [state.roles, currentUser]);
+
+  const addRoleMembers = useCallback((roleId: string, staffIds: string[]): MutationResult => {
+    const target = state.roles.find((item) => item.id === roleId);
+    if (!target) return { ok: false, message: '角色不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置角色的成员不可调整。' };
+    const valid = new Set(state.staff.map((person) => person.id));
+    const next = staffIds.filter((id) => valid.has(id));
+    if (next.length === 0) return { ok: false, message: '请选择要授权的成员。' };
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      roles: current.roles.map((role) => {
+        if (role.id === roleId) return { ...role, members: Array.from(new Set([...role.members, ...next])) };
+        return { ...role, members: role.members.filter((id) => !next.includes(id)) };
+      }),
+      audit: [
+        systemAudit('成员授权', '权限管理', `向「${target.name}」新增 ${next.length} 名成员`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `已向「${target.name}」授权 ${next.length} 名成员` };
+  }, [state.roles, state.staff, currentUser]);
+
+  const removeRoleMember = useCallback((roleId: string, staffId: string): MutationResult => {
+    const target = state.roles.find((item) => item.id === roleId);
+    if (!target) return { ok: false, message: '角色不存在或已被删除。' };
+    if (target.builtin) return { ok: false, message: '内置角色的成员不可调整。' };
+    const person = state.staff.find((item) => item.id === staffId);
+    const actor = currentUser?.name ?? '系统';
+    setState((current) => ({
+      ...current,
+      roles: current.roles.map((role) => (role.id === roleId ? { ...role, members: role.members.filter((id) => id !== staffId) } : role)),
+      audit: [
+        systemAudit('成员授权', '权限管理', `从「${target.name}」移除成员 ${person?.name ?? staffId}`, actor),
+        ...current.audit,
+      ],
+    }));
+    return { ok: true, message: `已移除成员 ${person?.name ?? staffId}` };
+  }, [state.roles, state.staff, currentUser]);
+
   const resetDemo = useCallback(() => {
     try {
       window.localStorage.removeItem(STORAGE_KEY);
@@ -745,9 +1058,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     resolveRisk,
     completeSync,
     resetDemo,
+    saveMenu,
+    removeMenu,
+    toggleMenuStatus,
+    toggleMenuVisible,
+    saveRole,
+    removeRole,
+    setRoleMenus,
+    setRoleDataScope,
+    addRoleMembers,
+    removeRoleMember,
     toast,
     dismissToast,
-  }), [state, currentUser, toasts, login, logout, addApp, launchApp, publishApp, submitApproval, decideApproval, runDebug, resolveRisk, completeSync, resetDemo, toast, dismissToast]);
+  }), [state, currentUser, toasts, login, logout, addApp, launchApp, publishApp, submitApproval, decideApproval, runDebug, resolveRisk, completeSync, resetDemo, saveMenu, removeMenu, toggleMenuStatus, toggleMenuVisible, saveRole, removeRole, setRoleMenus, setRoleDataScope, addRoleMembers, removeRoleMember, toast, dismissToast]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

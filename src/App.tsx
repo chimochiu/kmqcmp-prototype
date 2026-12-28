@@ -13,6 +13,9 @@ import { ApprovalsPage } from './pages/ApprovalsPage';
 import { GatewayPage } from './pages/GatewayPage';
 import { IdentityPage } from './pages/IdentityPage';
 import { AuditPage } from './pages/AuditPage';
+import { MenuManagePage } from './pages/system/MenuManagePage';
+import { PermissionManagePage } from './pages/system/PermissionManagePage';
+import { allowedPathsFor } from './lib/nav';
 import { cx } from './lib/utils';
 
 function ToastViewport() {
@@ -49,9 +52,11 @@ function LoginRoute() {
   return <LoginPage />;
 }
 
-function AdminOnly({ children }: { children: ReactNode }) {
-  const { currentUser } = useApp();
-  if (currentUser?.role !== 'admin') return <Navigate to="/" replace />;
+// 路由守卫按「账号 → 角色 → 菜单权限」放行，而不是写死 admin 角色。
+function RequirePath({ path, children }: { path: string; children: ReactNode }) {
+  const { currentUser, state } = useApp();
+  const allowed = currentUser ? allowedPathsFor(currentUser, state.roles, state.menus) : [];
+  if (!allowed.includes(path)) return <Navigate to="/" replace />;
   return <>{children}</>;
 }
 
@@ -71,13 +76,15 @@ export default function App() {
           <Route path="/login" element={<LoginRoute />} />
           <Route element={<ProtectedLayout />}>
             <Route path="/" element={<RoleHome />} />
-            <Route path="/home" element={<HomePage />} />
-            <Route path="/apps" element={<AppsPage />} />
-            <Route path="/apis" element={<ApisPage />} />
-            <Route path="/approvals" element={<ApprovalsPage />} />
-            <Route path="/gateway" element={<AdminOnly><GatewayPage /></AdminOnly>} />
-            <Route path="/identity" element={<AdminOnly><IdentityPage /></AdminOnly>} />
-            <Route path="/audit" element={<AdminOnly><AuditPage /></AdminOnly>} />
+            <Route path="/home" element={<RequirePath path="/home"><HomePage /></RequirePath>} />
+            <Route path="/apps" element={<RequirePath path="/apps"><AppsPage /></RequirePath>} />
+            <Route path="/apis" element={<RequirePath path="/apis"><ApisPage /></RequirePath>} />
+            <Route path="/approvals" element={<RequirePath path="/approvals"><ApprovalsPage /></RequirePath>} />
+            <Route path="/gateway" element={<RequirePath path="/gateway"><GatewayPage /></RequirePath>} />
+            <Route path="/identity" element={<RequirePath path="/identity"><IdentityPage /></RequirePath>} />
+            <Route path="/audit" element={<RequirePath path="/audit"><AuditPage /></RequirePath>} />
+            <Route path="/system/menu" element={<RequirePath path="/system/menu"><MenuManagePage /></RequirePath>} />
+            <Route path="/system/permission" element={<RequirePath path="/system/permission"><PermissionManagePage /></RequirePath>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

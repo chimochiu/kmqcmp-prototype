@@ -7,7 +7,7 @@
   justify-content: flex-end;
   width: 100%;
   min-height: 100vh;
-  padding: clamp(90px, 14vh, 138px) clamp(24px, 10vw, 180px) 68px clamp(24px, 5.8vw, 88px);
+  padding: clamp(128px, 22vh, 232px) clamp(24px, 10vw, 180px) 68px clamp(24px, 5.8vw, 88px);
   overflow: hidden;
   isolation: isolate;
   color: var(--ink);
@@ -148,7 +148,7 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  margin: 0 0 21px;
+  margin: 0 0 16px;
 }
 .kmlas-card-brand > .brand-symbol {
   flex: 0 0 46px;
@@ -170,39 +170,22 @@
   letter-spacing: 0.19em;
 }
 
-.kmlas-login-tabs.login-role-switch {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  margin: 0 0 19px;
-  padding: 4px;
-  border: 1px solid #e5eff1;
-  border-radius: 9px;
-  background: #f5fafb;
-}
-.kmlas-login-tab.login-role-card {
+.kmlas-role-note {
+  display: flex;
+  align-items: center;
   justify-content: center;
-  min-width: 0;
-  min-height: 38px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #53696a;
-  font-size: 12px;
-  font-weight: 500;
-  text-align: center;
-  white-space: nowrap;
-  box-shadow: none;
+  gap: 6px;
+  margin: 0 0 18px;
+  padding: 8px 10px;
+  border: 1px solid #e2f0ee;
+  border-radius: 9px;
+  background: #f4fbfa;
+  color: #3d5f5b;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
 }
-.kmlas-login-tab.login-role-card:hover { color: var(--brand-deep); background: rgba(255, 255, 255, 0.6); }
-.kmlas-login-tab.login-role-card.is-active {
-  color: var(--brand-deep);
-  font-weight: 600;
-  background: #fff;
-  box-shadow: 0 1px 7px rgba(21, 81, 79, 0.1), inset 0 0 0 1px #d6e8e9;
-}
-.kmlas-login-card .login-role-detail { display: block; }
+.kmlas-role-note svg { color: var(--brand); flex: 0 0 auto; }
 
 .kmlas-login-card .login-form { margin: 0; gap: 12px; }
 .kmlas-login-card .login-input-wrap {
@@ -389,8 +372,7 @@
   .kmlas-product-lockup { display: none; }
   .kmlas-login-scene img { display: none; }
   .login-panel.kmlas-login-card { width: min(100%, 382px); padding: 25px 22px 24px; }
-  .kmlas-login-card .kmlas-card-brand { margin-bottom: 19px; }
-  .kmlas-login-tabs.login-role-switch { margin-bottom: 17px; }
-  .kmlas-login-tab.login-role-card { font-size: 11.5px; }
+  .kmlas-login-card .kmlas-card-brand { margin-bottom: 16px; }
+  .kmlas-role-note { margin-bottom: 15px; }
   .kmlas-login-footer.ry-login-footer { bottom: 12px; font-size: 9px; }
 }

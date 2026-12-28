@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { navigationFor, pageFor, pagesFor } from '../lib/nav';
+import { allowedPathsFor, navigationFor, pageFor } from '../lib/nav';
 import { cx } from '../lib/utils';
 import type { Account, UserRole } from '../types';
 import { Avatar, Badge, Modal } from './ui';
@@ -23,11 +23,7 @@ import { CommandPalette } from './CommandPalette';
 export function BrandMark({ small = false }: { small?: boolean }) {
   return (
     <span className={cx('brand-symbol', small && 'brand-symbol-small')} aria-hidden="true">
-      <svg viewBox="0 0 40 40" fill="none">
-        <rect width="40" height="40" rx="12" fill="#00A693" />
-        <path d="M11 20.5h5.3l2.3-6 3.8 12 2.4-6H28" stroke="#F7FFFD" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
-        <circle cx="29.5" cy="12.5" r="2.2" fill="#F39423" />
-      </svg>
+      <img src={`${import.meta.env.BASE_URL}brand-logo.webp`} alt="" draggable={false} />
     </span>
   );
 }
@@ -36,11 +32,13 @@ const roleLabel = (role: UserRole) => (role === 'admin' ? '平台管理员' : '�
 
 function RySidebar({
   user,
+  allowedPaths,
   collapsed,
   mobileOpen,
   onClose,
 }: {
   user: Account;
+  allowedPaths: string[];
   collapsed: boolean;
   mobileOpen: boolean;
   onClose: () => void;
@@ -48,7 +46,7 @@ function RySidebar({
   const { state, resetDemo, toast } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
-  const groups = navigationFor(user.role);
+  const groups = navigationFor(user.role, allowedPaths);
   const pendingCount = state.approvals.filter(
     (approval) => approval.status === 'pending' && (user.role === 'admin' || approval.applicant === user.name),
   ).length;
@@ -127,7 +125,7 @@ function RySidebar({
             <RotateCcw size={13} />
             {!collapsed && <span>重置演示数据</span>}
           </button>
-          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.2.0</small>}
+          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.3.0</small>}
         </div>
       </aside>
     </>
@@ -136,12 +134,14 @@ function RySidebar({
 
 function Topbar({
   user,
+  allowedPaths,
   collapsed,
   onToggleSidebar,
   onOpenPalette,
   onOpenHelp,
 }: {
   user: Account;
+  allowedPaths: string[];
   collapsed: boolean;
   onToggleSidebar: () => void;
   onOpenPalette: () => void;
@@ -150,7 +150,7 @@ function Topbar({
   const { state, logout, toast } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
-  const page = pageFor(location.pathname, user.role);
+  const page = pageFor(location.pathname, user.role, allowedPaths);
   const [notifOpen, setNotifOpen] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
   const pending = state.approvals
@@ -297,11 +297,10 @@ function Topbar({
   );
 }
 
-function RyTagsView({ user }: { user: Account }) {
+function RyTagsView({ user, allowedPaths }: { user: Account; allowedPaths: string[] }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [tags, setTags] = useState<string[]>(['/']);
-  const allowedPaths = pagesFor(user.role).map((page) => page.path);
 
   useEffect(() => {
     if (!allowedPaths.includes(location.pathname)) return;
@@ -310,7 +309,7 @@ function RyTagsView({ user }: { user: Account }) {
     ));
     // The allowed paths are derived from the role; roles do not change without a remount.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location.pathname, user.role]);
+  }, [location.pathname, user.role, allowedPaths]);
 
   const closeTag = (path: string, event: React.MouseEvent) => {
     event.preventDefault();
@@ -324,7 +323,7 @@ function RyTagsView({ user }: { user: Account }) {
     <div className="ry-tags-view" aria-label="已打开页面">
       <div className="ry-tags-scroll">
         {tags.map((path) => {
-          const page = pageFor(path, user.role);
+          const page = pageFor(path, user.role, allowedPaths);
           const active = location.pathname === path;
           return (
             <span className={cx('ry-tag', active && 'is-active')} key={path}>
@@ -378,7 +377,7 @@ function HelpContent({ role }: { role: UserRole }) {
       </div>
       <div className="help-scope">
         <strong>演示说明</strong>
-        <p>本原型不设固定账号：在登录页选择身份后，输入任意账号与密码即可进入对应工作台。</p>
+        <p>登录页不再选择身份：系统按账号所属角色自动进入对应工作台。管理员账号进入治理后台，其余账号进入普通用户工作台；菜单与角色权限可在「系统管理」中调整。</p>
       </div>
     </div>
   );
@@ -405,6 +404,7 @@ export function AppLayout() {
 
   if (!currentUser) return null;
 
+  const allowedPaths = allowedPathsFor(currentUser, state.roles, state.menus);
   const pendingCount = state.approvals.filter(
     (approval) => approval.status === 'pending' && (currentUser.role === 'admin' || approval.applicant === currentUser.name),
   ).length;
@@ -422,6 +422,7 @@ export function AppLayout() {
       <a href="#main" className="skip-link">跳到主要内容</a>
       <RySidebar
         user={currentUser}
+        allowedPaths={allowedPaths}
         collapsed={collapsed}
         mobileOpen={mobileNavOpen}
         onClose={() => setMobileNavOpen(false)}
@@ -429,18 +430,19 @@ export function AppLayout() {
       <div className="ry-main">
         <Topbar
           user={currentUser}
+          allowedPaths={allowedPaths}
           collapsed={collapsed}
           onToggleSidebar={toggleSidebar}
           onOpenPalette={() => setPaletteOpen(true)}
           onOpenHelp={() => setHelpOpen(true)}
         />
-        <RyTagsView user={currentUser} />
+        <RyTagsView user={currentUser} allowedPaths={allowedPaths} />
         <main id="main" className="ry-main-content">
           <Outlet />
         </main>
         <footer className="ry-footer">
           <span>© 2026 KMQCMP · 集团质控管理平台</span>
-          <span>集团质量管理部 · 原型版本 v5.2.0</span>
+          <span>集团质量管理部 · 原型版本 v5.3.0</span>
         </footer>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

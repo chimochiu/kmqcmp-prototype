@@ -10,21 +10,7 @@ import {
 } from 'lucide-react';
 import { BrandMark } from '../components/Layout';
 import { useApp } from '../context/AppContext';
-import type { UserRole } from '../types';
 import { cx } from '../lib/utils';
-
-const ROLE_COPY: Record<UserRole, { label: string; tab: string; detail: string }> = {
-  user: {
-    label: '普通用户',
-    tab: '普通用户登录',
-    detail: '上传质控应用，查看应用使用情况与数据接口申请进度。',
-  },
-  admin: {
-    label: '平台管理员',
-    tab: '平台管理员登录',
-    detail: '管理应用、审批数据授权、查看网关调用与安全审计。',
-  },
-};
 
 function createCaptcha() {
   const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -49,7 +35,6 @@ export function LoginPage() {
   const { login } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
-  const [role, setRole] = useState<UserRole>('user');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -59,12 +44,6 @@ export function LoginPage() {
   const [remember, setRemember] = useState(true);
 
   const from = (location.state as { from?: string } | null)?.from;
-
-  const chooseRole = (next: UserRole) => {
-    setRole(next);
-    setCaptchaInput('');
-    setError('');
-  };
 
   const refreshCaptcha = () => {
     setCaptcha(createCaptcha());
@@ -90,7 +69,7 @@ export function LoginPage() {
       setError('验证码不正确，请重新输入');
       return;
     }
-    const result = login(username.trim(), password, role);
+    const result = login(username.trim(), password);
     if (!result.ok) {
       setError(result.message ?? '登录失败，请检查后重试。');
       return;
@@ -125,26 +104,10 @@ export function LoginPage() {
           </div>
         </div>
 
-        <div className="login-role-switch kmlas-login-tabs" role="tablist" aria-label="选择登录身份">
-          {(Object.keys(ROLE_COPY) as UserRole[]).map((key) => {
-            const item = ROLE_COPY[key];
-            const active = role === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                aria-controls="login-form"
-                className={cx('login-role-card kmlas-login-tab', active && 'is-active')}
-                onClick={() => chooseRole(key)}
-              >
-                {item.tab}
-              </button>
-            );
-          })}
-        </div>
-        <p className="login-role-detail sr-only">{ROLE_COPY[role].detail}</p>
+        <p className="kmlas-role-note">
+          <ShieldCheck size={13} aria-hidden="true" />
+          按账号权限自动进入对应工作台
+        </p>
 
         <form className="login-form kmlas-login-form" id="login-form" onSubmit={handleSubmit} noValidate>
           <div className="field-group">
@@ -233,7 +196,6 @@ export function LoginPage() {
           <button
             className="btn btn-primary login-submit"
             type="submit"
-            aria-label={`登录，进入${ROLE_COPY[role].label}工作台`}
           >
             登录
           </button>

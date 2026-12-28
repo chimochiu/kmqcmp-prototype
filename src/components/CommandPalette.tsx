@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowDown, ArrowUp, CornerDownLeft, Database, Search, Sparkles } from 'lucide-react';
 import { APIS } from '../data';
 import { useApp } from '../context/AppContext';
-import { pagesFor, type PageMeta } from '../lib/nav';
+import { allowedPathsFor, pagesFor, type PageMeta } from '../lib/nav';
 import { AppGlyph } from './AppGlyph';
 import { cx } from '../lib/utils';
 
@@ -35,7 +35,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 
   const entries = useMemo<PaletteEntry[]>(() => {
     const q = query.trim().toLowerCase();
-    const pageEntries = pagesFor(currentUser?.role ?? 'user').filter(
+    const allowedPaths = currentUser ? allowedPathsFor(currentUser, state.roles, state.menus) : [];
+    const pageEntries = pagesFor(currentUser?.role ?? 'user', allowedPaths).filter(
       (page) =>
         !q ||
         page.name.toLowerCase().includes(q) ||
@@ -74,7 +75,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         apiId: api.id,
       }));
     return [...pageEntries, ...appEntries, ...apiEntries].slice(0, 24);
-  }, [query, state.apps, currentUser]);
+  }, [query, state.apps, state.roles, state.menus, currentUser]);
 
   useEffect(() => {
     if (activeIndex >= entries.length) setActiveIndex(0);
