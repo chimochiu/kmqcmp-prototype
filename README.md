@@ -1,14 +1,16 @@
-# KMQCMP 集团质控管理平台 · 交互原型 v5.1.0
+# KMQCMP 集团质控管理平台 · 交互原型 v5.2.0
 
-按《KMQCMP 质控管理平台建设方案》制作的第六轮可交互原型。本版在 v5.0.0 的 RuoYi-Vue3 风格系统外壳基础上，按参考图重做登录页，并将界面文案统一为「集团质控管理平台 / 质控应用」。
+按《KMQCMP 质控管理平台建设方案》制作的第七轮可交互原型。本版在 v5.1.0 的 RuoYi-Vue3 风格系统外壳与参考图登录页基础上，按登录背景方案（`docs/prompts/login-background.v2.prompt.txt`）生成了全新的全幅系统背景图：浅水青底色、玻璃实验台主视觉、右侧渐隐留白承接白色登录卡。
 
-> 当前版本：**v5.1.0** · 2026-12-25
-> 在线预览：**http://127.0.0.1:4173**
+> 当前版本：**v5.2.0** · 2026-12-28
+> 在线预览（GitHub Pages）：**https://chimochiu.github.io/kmqcp-prototype/**
+> 源码仓库：**https://github.com/chimochiu/kmqcp-prototype**
+> 本地开发：**http://127.0.0.1:4173**
 > 设计参考：[RuoYi-Vue3 官方仓库](https://github.com/yangzongzhuan/RuoYi-Vue3)（v3.9.3，用于布局/交互设计学习；本项目不是若依代码分支）
 
 ## 先看这一版
 
-登录页：按参考图重做——青蓝渐变背景、实验室灯塔场景、右侧白色登录卡；普通用户和平台管理员通过双 Tab 分开登录，并保留验证码校验。
+登录页：在参考图版式基础上换用新生成的全幅系统背景图——浅水青渐变底、左侧玻璃实验台主视觉（六边形细胞、样品瓶、微孔板与卫星实验室节点）、右侧渐隐留白承托白色登录卡；双 Tab 区分普通用户与平台管理员，保留验证码校验。
 
 ![KMQCMP 登录页](docs/screenshots/login.png)
 
@@ -41,11 +43,12 @@
 
 ## 本轮设计变化
 
-| 方面 | v5.1.0 |
+| 方面 | v5.2.0 |
 |---|---|
 | 系统骨架 | 210px 可收起深色侧栏、50px 白色顶栏、36px 多标签栏、内容区与页脚；窄屏改为抽屉 |
 | 导航 | 保持按角色区分的正式菜单，补充分组标题；去掉阶段化、路线图式文案 |
-| 登录 | 按参考图重做：左侧官方金域医学 logo + 实验室灯塔场景，右侧白色登录卡；保留角色 Tab、验证码、显示密码和错误提示；表单默认空白，不预填也不校验凭证 |
+| 登录背景 | 新增 `public/login-background-art-v2.webp`（按 `docs/prompts/login-background.v2.prompt.txt` 生成，16:9 全幅）：浅水青底、玻璃实验台主视觉置于中左、右侧渐隐为浅色留白；桌面全幅铺满，窄屏淡化作底纹 |
+| 登录 | 左侧官方金域医学 logo + 新背景主视觉，右侧白色登录卡；保留角色 Tab、验证码、显示密码和错误提示；表单默认空白，不预填也不校验凭证 |
 | 本轮文案 | 界面统一使用「质控应用」等业务语言；主页重点区标题为「集团质控管理平台」 |
 | 工作台 | 登录落地页保持角色分流；普通用户仍只看到自己的应用与申请，管理员看到全局治理数据 |
 | 页面标题 | 管理页紧凑标题 + 金色/绿色状态标签；不改变业务按钮与表格的原有语义 |
@@ -66,7 +69,9 @@
 
 ## 立即体验
 
-开发服务器已在本机启动：**http://127.0.0.1:4173**
+在线版（GitHub Pages，推送 `main` 自动部署）：**https://chimochiu.github.io/kmqcp-prototype/**
+
+本地开发服务器已在本机启动：**http://127.0.0.1:4173**
 
 如果服务需要重新启动：
 
@@ -137,7 +142,8 @@ npm run dev
   - `src/styles.css`：原始金域品牌基础与业务组件。
   - `src/styles-v4.css`：登录/广场/个人工作台/上传向导等 v4 页面细节。
   - `src/styles-v5.css`：RuoYi 外壳、系统页面规范化、面包屑、标签页、新色卡覆盖与响应式。
-  - `src/styles-login-reference.css`：参考图登录页的视觉、布局与响应式。
+  - `src/styles-login-reference.css`：登录页的视觉、布局、背景图铺排与响应式。
+- 登录背景图：`public/login-background-art-v2.webp`（源图 `1672×941`，WebP 92 质量约 60 KB），生成方案见 `docs/prompts/login-background.v2.prompt.txt`；页面用 `object-fit: cover` 左对齐铺满，右侧叠加浅水青渐隐遮罩保证登录卡对比度。
 - 响应式在 1440 / 1280 / 1024 / 768 / 390 宽度下检查，无横向溢出。
 - 技术栈：React 19、TypeScript、Vite 6、React Router 7、lucide-react；无后端依赖。
 - 设计参考：[RuoYi-Vue3](https://github.com/yangzongzhuan/RuoYi-Vue3)。仅借鉴布局与交互结构；未修改或再分发若依源码。
@@ -153,11 +159,12 @@ kmqcp-prototype/
 │   ├── styles.css         # 金域品牌视觉基础
 │   ├── styles-v4.css      # v4 页面样式
 │   ├── styles-v5.css      # v5 RuoYi 式系统外壳与新色卡
-│   └── styles-login-reference.css # 参考图登录页
+│   └── styles-login-reference.css # 登录页（参考图版式 + 新生成全幅背景）
+├── docs/prompts/          # 登录/首页主视觉生成方案（prompt）
 ├── qa/                    # v5 端到端、可访问性和截图脚本
-├── docs/screenshots/      # v5 最新截图
+├── docs/screenshots/      # 最新截图
 ├── dist/                  # 最新生产构建
-└── versions/v5.1.0/       # v5 版本包、发布说明、校验值
+└── versions/v5.2.0/       # 最新版本包、发布说明、校验值
 ```
 
 ## 验证
@@ -180,16 +187,23 @@ npm run qa:capture   # 重新生成 docs/screenshots/
 
 > 运行 QA 前请确认开发服务器已在 4173 端口启动；QA 使用本机 Google Chrome 和 `playwright-core`，每次用全新浏览器上下文，不污染当前演示状态。
 
-## v5.1.0 版本包
+## GitHub Pages 部署
+
+- 仓库：`chimochiu/kmqcp-prototype`（公开）；在线地址：https://chimochiu.github.io/kmqcp-prototype/
+- `.github/workflows/deploy.yml`：推送到 `main` 后自动执行 `npm ci` → `VITE_BASE=/kmqcp-prototype/ npm run build` → 把 `dist/` 发布到 GitHub Pages（仓库 Pages Source = GitHub Actions）。
+- 子路径适配：Vite `base` 由环境变量 `VITE_BASE` 注入（本地开发默认 `/`）；`BrowserRouter` 使用同名 basename；构建脚本把 `dist/index.html` 复制为 `dist/404.html`，支持直接访问和刷新前端深链。
+- 登录为演示模式：表单默认空白，不预填、不校验账号密码；任意账号密码 + 验证码即可登录，角色由登录页所选身份（普通用户 / 平台管理员）决定，源码中不含任何默认凭据。
+
+## v5.2.0 版本包
 
 本轮快照保存在：
 
 ```text
-versions/v5.1.0/kmqcmp-prototype-v5.1.0.zip
-versions/v5.1.0/RELEASE_NOTES.md
+versions/v5.2.0/kmqcmp-prototype-v5.2.0.zip
+versions/v5.2.0/RELEASE_NOTES.md
 ```
 
-版本包包含源码、已构建的 `dist/`、README、QA 脚本和最新截图，不包含 `node_modules`。解压后执行 `npm install && npm run dev` 即可体验；详细说明见 `versions/v5.1.0/RELEASE_NOTES.md`。
+版本包包含源码、已构建的 `dist/`、README、QA 脚本和最新截图，不包含 `node_modules`。解压后执行 `npm install && npm run dev` 即可体验；详细说明见 `versions/v5.2.0/RELEASE_NOTES.md`。
 
 ## 说明
 

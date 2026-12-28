@@ -2,6 +2,44 @@
 
 从 v4.0.0 起，每个原型交付版本都会保存源码、构建产物、截图和验证记录到 `versions/<版本号>/`。
 
+## v5.2.0 · 2026-12-28
+
+**定位**：登录页换用新生成的全幅系统背景图（玻璃实验台主视觉）。
+
+### 新增
+
+- 按 `docs/prompts/login-background.v2.prompt.txt` 生成 16:9 登录背景图 `public/login-background-art-v2.webp`（1672×941，约 60 KB）：浅水青底、中左玻璃实验台主视觉（六边形细胞 / 样品瓶 / 微孔板 / 卫星实验室节点）、右侧渐隐留白承接登录卡。
+- `docs/prompts/login-background.v2.prompt.txt`：在 v1 方案基础上按实际版式收紧构图约束（左上 0–32%×0–30% 留白、主视觉 26–50%×42–76%、58% 以后渐隐为浅色）。
+- `.artwork/archive/`：保存候选图与旧版登录素材（`login-lab-art.webp`、`login-background-art-v1.png`），`.artwork/` 已在 `.gitignore` 中。
+
+### 调整
+
+- `LoginPage` 登录场景图改用 `login-background-art-v2.webp`；`styles-login-reference.css` 的场景图由「左侧定宽 + 双向蒙版」改为全幅 `object-fit: cover` 左对齐铺满，并叠加右侧浅水青渐隐遮罩（`::after`）保证白色登录卡对比度。
+- 页面兜底背景与 ≤900px 断点背景改为浅水青渐变；≤1180px 图像左对齐（`object-position: 0%`）；≤620px 仍隐藏场景图。
+- 登录卡边框与投影略加深，适配更浅的背景；页脚与品牌字色保持不变。
+- 版本号升为 `5.2.0`（`package.json`、`package-lock.json`、侧栏与页脚版本标记）。
+- 移除 `public/` 中不再使用的 `login-lab-art.webp` 与 `login-background-art-v1.png`（归档至 `.artwork/archive/`）。
+
+### 验证
+
+- `npm run qa:v5`：14 组交互检查通过。
+- `npm run qa:a11y`：20 个界面状态，axe-core WCAG A/AA 0 违规。
+- `npm run build`：TypeScript 检查与生产构建通过。
+- 登录页在 1440 / 1920 / 1280 / 1024 / 768 / 390 宽度截图检查，无横向溢出。
+- `npm run qa:capture`：重新生成 19 张文档截图。
+
+### 产物
+
+- 版本包：`versions/v5.2.0/kmqcmp-prototype-v5.2.0.zip`
+- 发布说明：`versions/v5.2.0/RELEASE_NOTES.md`
+- 背景图：`public/login-background-art-v2.webp`
+
+### 部署与演示登录（GitHub Pages）
+
+- 新增 `.github/workflows/deploy.yml`：推送 `main` 自动构建并发布 `dist/` 到 GitHub Pages；Vite `base` 通过 `VITE_BASE` 注入，构建附带 `404.html` SPA 回退，深链可直达。
+- 清掉默认账号密码：移除 `DEMO_PASSWORD`、`Account.password` 及「填入演示账号」入口；登录表单默认空白，任意账号密码 + 验证码即可登录，角色按登录页所选身份决定（`CHANGELOG`/README/QA 脚本同步更新）。
+- 打包产物地址：https://chimochiu.github.io/kmqcp-prototype/
+
 ## v5.1.0 · 2026-12-25
 
 **定位**：参考图登录页改版 + 界面文案整理。
