@@ -3,22 +3,34 @@ import {
   BadgeCheck,
   Ban,
   Blocks,
+  BookOpen,
+  Briefcase,
+  Building2,
   ChevronDown,
   ChevronRight,
   Database,
+  FileClock,
+  Files,
   Fingerprint,
   FolderTree,
   KeyRound,
   LayoutDashboard,
   LayoutGrid,
   ListTree,
+  LogIn,
+  Megaphone,
+  MonitorSmartphone,
   MousePointerClick,
   Network,
   Pencil,
   Plus,
-  Search,
+  RefreshCw,
+  ScrollText,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
+  UserCog,
+  Users,
 } from 'lucide-react';
 import type { MenuType, SystemMenu } from '../../types';
 import { useApp } from '../../context/AppContext';
@@ -37,8 +49,21 @@ const ICON_BY_PATH: Record<string, typeof ListTree> = {
   '/gateway': Network,
   '/identity': Fingerprint,
   '/audit': ShieldCheck,
+  '/system/user': Users,
+  '/system/role': UserCog,
   '/system/menu': ListTree,
-  '/system/permission': KeyRound,
+  '/system/dept': Network,
+  '/system/org': Building2,
+  '/system/post': Briefcase,
+  '/system/dict': BookOpen,
+  '/system/config': SlidersHorizontal,
+  '/system/notice': Megaphone,
+  '/system/log': FileClock,
+  '/system/log/oper': ScrollText,
+  '/system/log/login': LogIn,
+  '/system/file': Files,
+  '/system/client': MonitorSmartphone,
+  '/system/apikey': KeyRound,
 };
 
 function menuIcon(menu: SystemMenu) {
@@ -88,11 +113,12 @@ const draftFrom = (menu: SystemMenu): MenuDraft => ({
   builtin: menu.builtin,
 });
 
-export function MenuManagePage() {
+export function MenuPage() {
   const { state, saveMenu, removeMenu, toggleMenuStatus, toggleMenuVisible, toast } = useApp();
   const menus = state.menus;
   const [query, setQuery] = useState('');
   const [typeFilter, setTypeFilter] = useState<'all' | MenuType>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'normal' | 'disabled'>('all');
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [isNew, setIsNew] = useState(false);
@@ -120,14 +146,15 @@ export function MenuManagePage() {
   // 搜索 / 类型筛选时保留命中项及其祖先，形成可读的树形结果。
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtering = Boolean(q) || typeFilter !== 'all';
+    const filtering = Boolean(q) || typeFilter !== 'all' || statusFilter !== 'all';
     const byId = new Map(menus.map((menu) => [menu.id, menu]));
     const visibleIds = new Set<string>();
     if (filtering) {
       const matches = menus.filter((menu) => {
         const typeOk = typeFilter === 'all' || menu.type === typeFilter;
+        const statusOk = statusFilter === 'all' || menu.status === statusFilter;
         const queryOk = !q || `${menu.name} ${menu.perms ?? ''} ${menu.path ?? ''} ${menu.component ?? ''}`.toLowerCase().includes(q);
-        return typeOk && queryOk;
+        return typeOk && statusOk && queryOk;
       });
       for (const menu of matches) {
         let cursor: SystemMenu | undefined = menu;
@@ -149,7 +176,7 @@ export function MenuManagePage() {
     };
     walk(null, 0);
     return out;
-  }, [menus, childrenOf, query, typeFilter, collapsed]);
+  }, [menus, childrenOf, query, typeFilter, statusFilter, collapsed]);
 
   const toggleCollapse = (id: string) => {
     setCollapsed((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -247,60 +274,87 @@ export function MenuManagePage() {
     setConfirmTarget(null);
   };
 
+  const resetFilters = () => {
+    setQuery('');
+    setTypeFilter('all');
+    setStatusFilter('all');
+  };
+
   return (
     <div className="page sys-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">System · Menu Management</div>
+          <div className="eyebrow">System · Menus</div>
           <h1 className="page-title">菜单管理</h1>
-          <p className="page-desc">维护平台的目录、菜单与按钮权限标识，对应 RuoYi 的菜单树模型。菜单的启停、显示与删除会即时同步到角色授权、侧栏导航与路由守卫。</p>
-        </div>
-        <div className="page-actions">
-          <button className="btn btn-ghost" type="button" onClick={() => setCollapsed(collapsed.length > 0 ? [] : menus.filter((menu) => menu.type !== 'F').map((menu) => menu.id))}>
-            {collapsed.length > 0 ? '展开全部' : '折叠全部'}
-          </button>
-          <button className="btn btn-primary" type="button" onClick={() => openCreate(null, 'C')}>
-            <Plus size={16} /> 新增菜单
-          </button>
+          <p className="page-desc">维护平台的目录、菜单与按钮权限标识（对应 RuoYi sys_menu）。菜单的启停、显示与删除会即时同步到角色授权、侧栏导航与路由守卫。</p>
         </div>
       </div>
 
-      <div className="sys-kpi-row">
-        <div className="sys-kpi"><span className="sys-kpi-icon info"><FolderTree size={18} /></span><div><span>目录</span><strong>{stats.dirs}</strong><small>一级分组</small></div></div>
-        <div className="sys-kpi"><span className="sys-kpi-icon teal"><ListTree size={18} /></span><div><span>菜单</span><strong>{stats.pages}</strong><small>对应页面路由</small></div></div>
-        <div className="sys-kpi"><span className="sys-kpi-icon amber"><MousePointerClick size={18} /></span><div><span>按钮权限</span><strong>{stats.buttons}</strong><small>操作级权限标识</small></div></div>
-        <div className="sys-kpi"><span className="sys-kpi-icon red"><Ban size={18} /></span><div><span>已停用</span><strong>{stats.disabled}</strong><small>不参与导航与授权</small></div></div>
-      </div>
-
-      <div className="card sys-card">
-        <div className="card-head-row sys-card-head">
-          <div>
-            <span className="section-kicker">Menu tree</span>
-            <h2>菜单与按钮权限</h2>
-            <p>目录 → 菜单 → 按钮三级结构；内置的系统管理入口受保护，不可停用、隐藏或删除。</p>
+      <div className="card sys-search-card">
+        <form className="sys-search-form" onSubmit={(event) => event.preventDefault()}>
+          <div className="sys-search-item">
+            <label htmlFor="menu-q-name">菜单名称</label>
+            <input
+              id="menu-q-name"
+              className="input sys-search-input"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="请输入菜单名称 / 权限标识"
+            />
           </div>
-          <div className="sys-tools">
-            <label className="sys-search">
-              <Search size={15} aria-hidden="true" />
-              <input
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="搜索菜单名称 / 权限标识"
-                aria-label="搜索菜单名称或权限标识"
-              />
-            </label>
-            <div className="segmented small" role="group" aria-label="按菜单类型筛选">
-              {(['all', 'M', 'C', 'F'] as const).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={typeFilter === key ? 'is-active' : ''}
-                  onClick={() => setTypeFilter(key)}
-                >
-                  {key === 'all' ? '全部' : TYPE_LABEL[key]}
-                </button>
-              ))}
-            </div>
+          <div className="sys-search-item">
+            <label htmlFor="menu-q-type">菜单类型</label>
+            <select
+              id="menu-q-type"
+              className="select sys-search-input"
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value as 'all' | MenuType)}
+            >
+              <option value="all">全部</option>
+              <option value="M">目录</option>
+              <option value="C">菜单</option>
+              <option value="F">按钮</option>
+            </select>
+          </div>
+          <div className="sys-search-item">
+            <label htmlFor="menu-q-status">状态</label>
+            <select
+              id="menu-q-status"
+              className="select sys-search-input"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value as 'all' | 'normal' | 'disabled')}
+            >
+              <option value="all">全部</option>
+              <option value="normal">正常</option>
+              <option value="disabled">停用</option>
+            </select>
+          </div>
+          <div className="sys-search-actions">
+            <button className="btn btn-primary" type="submit">搜索</button>
+            <button className="btn btn-ghost" type="button" onClick={resetFilters}>重置</button>
+          </div>
+        </form>
+      </div>
+
+      <div className="card sys-table-card">
+        <div className="sys-toolbar">
+          <div className="sys-toolbar-left">
+            <button className="btn btn-primary sys-btn" type="button" onClick={() => openCreate(null, 'C')}>
+              <Plus size={14} /> 新增
+            </button>
+            <button
+              className="btn sys-btn sys-btn-soft"
+              type="button"
+              onClick={() => setCollapsed(collapsed.length > 0 ? [] : menus.filter((menu) => menu.type !== 'F').map((menu) => menu.id))}
+            >
+              {collapsed.length > 0 ? '展开全部' : '折叠全部'}
+            </button>
+            <button className="btn btn-ghost sys-btn" type="button" onClick={() => toast('菜单树已刷新')}>
+              <RefreshCw size={14} /> 刷新
+            </button>
+          </div>
+          <div className="sys-toolbar-right">
+            <span className="sys-toolbar-note">目录 {stats.dirs} · 菜单 {stats.pages} · 按钮 {stats.buttons} · 停用 {stats.disabled}</span>
           </div>
         </div>
 
@@ -423,9 +477,9 @@ export function MenuManagePage() {
             </tbody>
           </table>
         </div>
-        <div className="table-foot">
-          <span>共 {menus.length} 项 · 目录 {stats.dirs} / 菜单 {stats.pages} / 按钮 {stats.buttons}</span>
-          <span className="table-foot-note"><ShieldCheck size={13} /> 内置菜单受保护；删除目录或菜单会一并回收下级与角色授权</span>
+        <div className="sys-pagination">
+          <span className="sys-pagination-total">共 {menus.length} 条</span>
+          <span className="sys-pagination-note"><ShieldCheck size={13} /> 内置菜单受保护；删除目录或菜单会一并回收下级与角色授权</span>
         </div>
       </div>
 

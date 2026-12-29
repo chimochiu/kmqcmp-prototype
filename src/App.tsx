@@ -13,8 +13,19 @@ import { ApprovalsPage } from './pages/ApprovalsPage';
 import { GatewayPage } from './pages/GatewayPage';
 import { IdentityPage } from './pages/IdentityPage';
 import { AuditPage } from './pages/AuditPage';
-import { MenuManagePage } from './pages/system/MenuManagePage';
-import { PermissionManagePage } from './pages/system/PermissionManagePage';
+import { UserPage } from './pages/system/UserPage';
+import { RolePage } from './pages/system/RolePage';
+import { MenuPage } from './pages/system/MenuPage';
+import { DeptPage } from './pages/system/DeptPage';
+import { OrgPage } from './pages/system/OrgPage';
+import { PostPage } from './pages/system/PostPage';
+import { DictPage } from './pages/system/DictPage';
+import { ConfigPage } from './pages/system/ConfigPage';
+import { NoticePage } from './pages/system/NoticePage';
+import { LoginLogPage, OperLogPage } from './pages/system/LogPage';
+import { FilePage } from './pages/system/FilePage';
+import { ClientPage } from './pages/system/ClientPage';
+import { ApiKeyPage } from './pages/system/ApiKeyPage';
 import { allowedPathsFor } from './lib/nav';
 import { cx } from './lib/utils';
 
@@ -83,8 +94,20 @@ export default function App() {
             <Route path="/gateway" element={<RequirePath path="/gateway"><GatewayPage /></RequirePath>} />
             <Route path="/identity" element={<RequirePath path="/identity"><IdentityPage /></RequirePath>} />
             <Route path="/audit" element={<RequirePath path="/audit"><AuditPage /></RequirePath>} />
-            <Route path="/system/menu" element={<RequirePath path="/system/menu"><MenuManagePage /></RequirePath>} />
-            <Route path="/system/permission" element={<RequirePath path="/system/permission"><PermissionManagePage /></RequirePath>} />
+            <Route path="/system/user" element={<RequirePath path="/system/user"><UserPage /></RequirePath>} />
+            <Route path="/system/role" element={<RequirePath path="/system/role"><RolePage /></RequirePath>} />
+            <Route path="/system/menu" element={<RequirePath path="/system/menu"><MenuPage /></RequirePath>} />
+            <Route path="/system/dept" element={<RequirePath path="/system/dept"><DeptPage /></RequirePath>} />
+            <Route path="/system/org" element={<RequirePath path="/system/org"><OrgPage /></RequirePath>} />
+            <Route path="/system/post" element={<RequirePath path="/system/post"><PostPage /></RequirePath>} />
+            <Route path="/system/dict" element={<RequirePath path="/system/dict"><DictPage /></RequirePath>} />
+            <Route path="/system/config" element={<RequirePath path="/system/config"><ConfigPage /></RequirePath>} />
+            <Route path="/system/notice" element={<RequirePath path="/system/notice"><NoticePage /></RequirePath>} />
+            <Route path="/system/log/oper" element={<RequirePath path="/system/log/oper"><OperLogPage /></RequirePath>} />
+            <Route path="/system/log/login" element={<RequirePath path="/system/log/login"><LoginLogPage /></RequirePath>} />
+            <Route path="/system/file" element={<RequirePath path="/system/file"><FilePage /></RequirePath>} />
+            <Route path="/system/client" element={<RequirePath path="/system/client"><ClientPage /></RequirePath>} />
+            <Route path="/system/apikey" element={<RequirePath path="/system/apikey"><ApiKeyPage /></RequirePath>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

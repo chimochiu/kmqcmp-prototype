@@ -231,3 +231,187 @@ export interface Role {
   /** 已授权成员（STAFF_SEED 人员 id）。 */
   members: string[];
 }
+
+/* ---------------- 系统管理（RuoYi-Vue3 风格） ---------------- */
+
+export type SysStatus = 'normal' | 'disabled';
+
+/** 用户管理（sys_user）。 */
+export interface SysUser {
+  id: string;
+  username: string;
+  name: string;
+  deptId: string;
+  deptName: string;
+  phone: string;
+  email: string;
+  sex: '男' | '女' | '未知';
+  roleId: string;
+  status: SysStatus;
+  remark?: string;
+  createdAt: string;
+  lastLogin: string;
+}
+
+/** 部门管理（sys_dept，树形）。 */
+export interface SysDept {
+  id: string;
+  parentId: string | null;
+  name: string;
+  orderNum: number;
+  leader: string;
+  phone: string;
+  email: string;
+  status: SysStatus;
+  createdAt: string;
+}
+
+/** 组织管理（集团 / 大区 / 子公司）。 */
+export interface SysOrg {
+  id: string;
+  parentId: string | null;
+  name: string;
+  type: '集团' | '大区' | '子公司';
+  code: string;
+  orderNum: number;
+  leader: string;
+  status: SysStatus;
+  createdAt: string;
+}
+
+/** 岗位管理（sys_post）。 */
+export interface SysPost {
+  id: string;
+  code: string;
+  name: string;
+  orderNum: number;
+  status: SysStatus;
+  remark?: string;
+  createdAt: string;
+}
+
+/** 字典类型（sys_dict_type）。 */
+export interface SysDictType {
+  id: string;
+  name: string;
+  type: string;
+  status: SysStatus;
+  remark?: string;
+  createdAt: string;
+}
+
+/** 字典数据（sys_dict_data）。 */
+export interface SysDictData {
+  id: string;
+  dictType: string;
+  label: string;
+  value: string;
+  orderNum: number;
+  tag: 'success' | 'info' | 'warning' | 'danger' | 'default';
+  status: SysStatus;
+  remark?: string;
+}
+
+/** 参数设置（sys_config）。 */
+export interface SysConfig {
+  id: string;
+  name: string;
+  key: string;
+  value: string;
+  builtin: boolean;
+  remark?: string;
+  createdAt: string;
+}
+
+/** 通知公告（sys_notice）。 */
+export interface SysNotice {
+  id: string;
+  title: string;
+  type: '通知' | '公告';
+  status: SysStatus;
+  content: string;
+  publisher: string;
+  createdAt: string;
+}
+
+/** 操作日志（sys_oper_log）。 */
+export interface SysOperLog {
+  id: string;
+  module: string;
+  action: string;
+  method: string;
+  operator: string;
+  dept: string;
+  ip: string;
+  location: string;
+  status: 'success' | 'fail';
+  costMs: number;
+  time: string;
+}
+
+/** 登录日志（sys_logininfor）。 */
+export interface SysLoginLog {
+  id: string;
+  username: string;
+  ip: string;
+  location: string;
+  browser: string;
+  os: string;
+  status: 'success' | 'fail';
+  message: string;
+  time: string;
+}
+
+/** 文件管理。 */
+export interface SysFile {
+  id: string;
+  name: string;
+  ext: string;
+  size: number;
+  uploader: string;
+  dept: string;
+  time: string;
+}
+
+/** 客户端管理（sys_client）。 */
+export interface SysClient {
+  id: string;
+  clientId: string;
+  name: string;
+  grantTypes: string;
+  status: SysStatus;
+  remark?: string;
+  createdAt: string;
+}
+
+/** 接口密钥管理（API Key）。 */
+export interface SysApiKey {
+  id: string;
+  name: string;
+  accessKey: string;
+  secret: string;
+  owner: string;
+  status: SysStatus;
+  expireAt: string;
+  createdAt: string;
+  lastUsed: string;
+}
+
+/** 系统管理各子模块的数据集合。 */
+export interface SysData {
+  sysUsers: SysUser[];
+  sysDepts: SysDept[];
+  sysOrgs: SysOrg[];
+  sysPosts: SysPost[];
+  sysDictTypes: SysDictType[];
+  sysDictData: SysDictData[];
+  sysConfigs: SysConfig[];
+  sysNotices: SysNotice[];
+  sysOperLogs: SysOperLog[];
+  sysLoginLogs: SysLoginLog[];
+  sysFiles: SysFile[];
+  sysClients: SysClient[];
+  sysApiKeys: SysApiKey[];
+}
+
+export type SysCollection = keyof SysData;

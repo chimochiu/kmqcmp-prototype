@@ -57,8 +57,13 @@ for (const [route, name, ready] of [
   ['/gateway', 'gateway', '.page-title'],
   ['/identity', 'identity', '.page-title'],
   ['/audit', 'audit', '.page-title'],
+  ['/system/user', 'system-user', '.sys-crud-table'],
+  ['/system/role', 'system-role', '.sys-table'],
   ['/system/menu', 'system-menu', '.sys-table'],
-  ['/system/permission', 'system-permission', '.perm-layout'],
+  ['/system/dept', 'system-dept', '.sys-table'],
+  ['/system/dict', 'system-dict', '.sys-crud-table'],
+  ['/system/log/oper', 'system-log', '.sys-crud-table'],
+  ['/system/apikey', 'system-apikey', '.sys-crud-table'],
 ]) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
   await page.locator(ready).first().waitFor();

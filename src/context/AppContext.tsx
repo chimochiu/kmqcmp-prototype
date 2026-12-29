@@ -12,6 +12,7 @@ import {
   ROLE_SEED,
   STAFF_SEED,
   SYNC_LOG_SEED,
+  SYS_DATA_SEED,
   SYSTEM_MENU_SEED,
 } from '../data';
 import type {
@@ -28,12 +29,14 @@ import type {
   Role,
   StaffMember,
   SyncLog,
+  SysCollection,
+  SysData,
   SystemMenu,
 } from '../types';
 
 const STORAGE_KEY = 'kmqcmp_demo_v1';
-// v5.3: 增加系统管理（菜单树 / 角色权限），本地演示态升级到第 5 版。
-const STORAGE_VERSION = 5;
+// v5.4: 系统管理扩展为用户/角色/菜单/部门/组织/岗位/字典/参数/公告/日志/文件/客户端/密钥，本地演示态升级到第 6 版。
+const STORAGE_VERSION = 6;
 
 interface DemoState {
   apps: AppRecord[];
@@ -45,6 +48,7 @@ interface DemoState {
   staff: StaffMember[];
   menus: SystemMenu[];
   roles: Role[];
+  sys: SysData;
   lastSync: string;
   todayCalls: number;
   currentAccountId: string | null;
@@ -60,6 +64,7 @@ const seedState = (): DemoState => ({
   staff: structuredClone(STAFF_SEED),
   menus: structuredClone(SYSTEM_MENU_SEED),
   roles: structuredClone(ROLE_SEED),
+  sys: structuredClone(SYS_DATA_SEED),
   lastSync: '2026-12-24 09:30:04',
   todayCalls: 16842,
   currentAccountId: null,
@@ -135,6 +140,8 @@ interface AppContextValue {
   setRoleDataScope: (roleId: string, scope: DataScopeType, orgs?: string[]) => MutationResult;
   addRoleMembers: (roleId: string, staffIds: string[]) => MutationResult;
   removeRoleMember: (roleId: string, staffId: string) => MutationResult;
+  saveSysRecord: <T extends { id: string }>(collection: SysCollection, record: T, isNew: boolean) => MutationResult;
+  removeSysRecords: (collection: SysCollection, ids: string[]) => MutationResult;
   toast: (message: string, tone?: ToastItem['tone']) => void;
   dismissToast: (id: number) => void;
 }
@@ -751,6 +758,70 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
 
+  const SYS_MODULE_LABEL: Record<SysCollection, string> = {
+    sysUsers: '用户管理',
+    sysDepts: '部门管理',
+    sysOrgs: '组织管理',
+    sysPosts: '岗位管理',
+    sysDictTypes: '字典管理',
+    sysDictData: '字典管理',
+    sysConfigs: '参数设置',
+    sysNotices: '通知公告',
+    sysOperLogs: '操作日志',
+    sysLoginLogs: '登录日志',
+    sysFiles: '文件管理',
+    sysClients: '客户端管理',
+    sysApiKeys: '接口密钥管理',
+  };
+
+  const saveSysRecord = useCallback(<T extends { id: string }>(collection: SysCollection, record: T, isNew: boolean): MutationResult => {
+    const list = state.sys[collection] as unknown as Array<{ id: string }>;
+    const actor = currentUser?.name ?? '系统';
+    const label = SYS_MODULE_LABEL[collection];
+    if (isNew) {
+      const id = record.id || `${collection.replace('sys', 'SYS-').toUpperCase()}-${Date.now().toString(36).toUpperCase()}`;
+      const next = { ...record, id } as { id: string };
+      setState((current) => ({
+        ...current,
+        sys: { ...current.sys, [collection]: [...(current.sys[collection] as unknown as Array<{ id: string }>), next] } as SysData,
+        audit: [systemAudit('新增', label, `新增「${label}」记录（${id}）`, actor), ...current.audit],
+      }));
+      return { ok: true, message: '新增成功', id };
+    }
+    if (!list.some((item) => item.id === record.id)) return { ok: false, message: '记录不存在或已被删除。' };
+    setState((current) => ({
+      ...current,
+      sys: {
+        ...current.sys,
+        [collection]: (current.sys[collection] as unknown as Array<{ id: string }>).map((item) => (item.id === record.id ? record : item)),
+      } as SysData,
+      audit: [systemAudit('修改', label, `修改「${label}」记录（${record.id}）`, actor), ...current.audit],
+    }));
+    return { ok: true, message: '修改成功' };
+  }, [state.sys, currentUser]);
+
+  const removeSysRecords = useCallback((collection: SysCollection, ids: string[]): MutationResult => {
+    if (ids.length === 0) return { ok: false, message: '请先选择要删除的记录。' };
+    const list = state.sys[collection] as unknown as Array<{ id: string; builtin?: boolean; name?: string; title?: string; username?: string }>;
+    const label = SYS_MODULE_LABEL[collection];
+    if (collection === 'sysConfigs' && list.some((item) => ids.includes(item.id) && item.builtin)) {
+      return { ok: false, message: '系统内置参数不可删除。' };
+    }
+    if (collection === 'sysUsers' && ids.includes('U-001')) {
+      return { ok: false, message: '内置超级管理员账号不可删除。' };
+    }
+    const idSet = new Set(ids);
+    const actor = currentUser?.name ?? '系统';
+    const nextList = list.filter((item) => !idSet.has(item.id));
+    const removed = list.length - nextList.length;
+    setState((current) => ({
+      ...current,
+      sys: { ...current.sys, [collection]: nextList } as SysData,
+      audit: [systemAudit('删除', label, `删除「${label}」记录 ${removed} 条`, actor), ...current.audit],
+    }));
+    return { ok: true, message: `已删除 ${removed} 条记录` };
+  }, [state.sys, currentUser]);
+
   const systemAudit = (
     action: string,
     apiName: string,
@@ -922,7 +993,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         ...current,
         roles: [...current.roles, record],
         audit: [
-          systemAudit('角色新增', '权限管理', `新增角色「${name}」（${key}）`, actor),
+          systemAudit('角色新增', '角色管理', `新增角色「${name}」（${key}）`, actor),
           ...current.audit,
         ],
       }));
@@ -932,7 +1003,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...current,
       roles: current.roles.map((item) => (item.id === record.id ? { ...item, ...record, accounts: item.accounts, members: item.members, builtin: item.builtin, menuIds: item.menuIds } : item)),
       audit: [
-        systemAudit('角色修改', '权限管理', `修改角色「${name}」的基础信息`, actor),
+        systemAudit('角色修改', '角色管理', `修改角色「${name}」的基础信息`, actor),
         ...current.audit,
       ],
     }));
@@ -949,7 +1020,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ...current,
       roles: current.roles.filter((item) => item.id !== id),
       audit: [
-        systemAudit('角色删除', '权限管理', `删除角色「${target.name}」（${target.key}），成员授权同步解除`, actor),
+        systemAudit('角色删除', '角色管理', `删除角色「${target.name}」（${target.key}），成员授权同步解除`, actor),
         ...current.audit,
       ],
     }));
@@ -1068,9 +1139,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRoleDataScope,
     addRoleMembers,
     removeRoleMember,
+    saveSysRecord,
+    removeSysRecords,
     toast,
     dismissToast,
-  }), [state, currentUser, toasts, login, logout, addApp, launchApp, publishApp, submitApproval, decideApproval, runDebug, resolveRisk, completeSync, resetDemo, saveMenu, removeMenu, toggleMenuStatus, toggleMenuVisible, saveRole, removeRole, setRoleMenus, setRoleDataScope, addRoleMembers, removeRoleMember, toast, dismissToast]);
+  }), [state, currentUser, toasts, login, logout, addApp, launchApp, publishApp, submitApproval, decideApproval, runDebug, resolveRisk, completeSync, resetDemo, saveMenu, removeMenu, toggleMenuStatus, toggleMenuVisible, saveRole, removeRole, setRoleMenus, setRoleDataScope, addRoleMembers, removeRoleMember, saveSysRecord, removeSysRecords, toast, dismissToast]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

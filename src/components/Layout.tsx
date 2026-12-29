@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
+  ChevronDown,
   ChevronRight,
   CircleHelp,
   LogOut,
@@ -47,6 +48,7 @@ function RySidebar({
   const navigate = useNavigate();
   const location = useLocation();
   const groups = navigationFor(user.role, allowedPaths);
+  const [subOpen, setSubOpen] = useState<Record<string, boolean>>({});
   const pendingCount = state.approvals.filter(
     (approval) => approval.status === 'pending' && (user.role === 'admin' || approval.applicant === user.name),
   ).length;
@@ -91,6 +93,60 @@ function RySidebar({
                 {group.pages.map((page) => {
                   const Icon = page.icon;
                   const isApprovals = page.path === '/approvals';
+                  if (page.children) {
+                    const childActive = page.children.some((child) => child.path === location.pathname);
+                    const open = subOpen[page.name] ?? childActive;
+                    if (collapsed) {
+                      return page.children.map((child) => {
+                        const ChildIcon = child.icon;
+                        return (
+                          <NavLink
+                            key={child.path}
+                            to={child.path}
+                            title={child.name}
+                            aria-label={child.name}
+                            className={({ isActive }) => cx('nav-item ry-menu-item', isActive && 'is-active')}
+                            onClick={onClose}
+                          >
+                            <ChildIcon className="ry-menu-icon" size={17} strokeWidth={1.9} />
+                          </NavLink>
+                        );
+                      });
+                    }
+                    return (
+                      <div className="ry-submenu" key={page.path}>
+                        <button
+                          type="button"
+                          className={cx('nav-item ry-menu-item ry-submenu-toggle', childActive && 'is-parent-active', open && 'is-open')}
+                          aria-expanded={open}
+                          onClick={() => setSubOpen((prev) => ({ ...prev, [page.name]: !open }))}
+                        >
+                          <Icon className="ry-menu-icon" size={17} strokeWidth={1.9} />
+                          <span className="ry-menu-text">{page.name}</span>
+                          <ChevronDown className="ry-submenu-chevron" size={15} aria-hidden="true" />
+                        </button>
+                        {open && (
+                          <div className="ry-submenu-list">
+                            {page.children.map((child) => {
+                              const ChildIcon = child.icon;
+                              return (
+                                <NavLink
+                                  key={child.path}
+                                  to={child.path}
+                                  aria-label={child.name}
+                                  className={({ isActive }) => cx('nav-item ry-menu-item ry-submenu-item', isActive && 'is-active')}
+                                  onClick={onClose}
+                                >
+                                  <ChildIcon className="ry-menu-icon" size={16} strokeWidth={1.9} />
+                                  <span className="ry-menu-text">{child.name}</span>
+                                </NavLink>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
                   return (
                     <NavLink
                       key={page.path}
@@ -125,7 +181,7 @@ function RySidebar({
             <RotateCcw size={13} />
             {!collapsed && <span>重置演示数据</span>}
           </button>
-          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.3.1</small>}
+          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.4.0</small>}
         </div>
       </aside>
     </>
@@ -442,7 +498,7 @@ export function AppLayout() {
         </main>
         <footer className="ry-footer">
           <span>© 2026 KMQCMP · 集团质控管理平台</span>
-          <span>集团质量管理部 · 原型版本 v5.3.1</span>
+          <span>集团质量管理部 · 原型版本 v5.4.0</span>
         </footer>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

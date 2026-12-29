@@ -2,14 +2,26 @@ import type { LucideIcon } from 'lucide-react';
 import {
   BadgeCheck,
   Blocks,
+  BookOpen,
+  Briefcase,
+  Building2,
   Database,
+  FileClock,
+  Files,
   Fingerprint,
   KeyRound,
   LayoutDashboard,
   LayoutGrid,
   ListTree,
+  LogIn,
+  Megaphone,
+  MonitorSmartphone,
   Network,
+  ScrollText,
   ShieldCheck,
+  SlidersHorizontal,
+  UserCog,
+  Users,
 } from 'lucide-react';
 import type { Account, Role, SystemMenu, UserRole } from '../types';
 
@@ -20,11 +32,15 @@ export interface PageMeta {
   eyebrow: string;
   icon: LucideIcon;
   keywords: string;
+  /** 目录型菜单（如「日志管理」）下的子页面。 */
+  children?: PageMeta[];
 }
 
-interface NavigationGroup {
+type NavItemDef = string | { label: string; icon: LucideIcon; children: string[] };
+
+interface NavigationGroupDef {
   label: string;
-  paths: string[];
+  items: NavItemDef[];
 }
 
 const PAGE_DEFINITIONS: PageMeta[] = [
@@ -36,17 +52,48 @@ const PAGE_DEFINITIONS: PageMeta[] = [
   { path: '/gateway', name: '统一 API 网关', group: '数据服务', eyebrow: 'Unified Gateway', icon: Network, keywords: '网关 API 调用 调试 中转 限流' },
   { path: '/identity', name: '身份与权限', group: '安全与组织', eyebrow: 'Identity & Access', icon: Fingerprint, keywords: '北森 单点登录 SSO 组织 人员 身份 权限' },
   { path: '/audit', name: '安全审计', group: '安全与组织', eyebrow: 'Security Audit', icon: ShieldCheck, keywords: '审计 安全 日志 追溯 预警 风险' },
-  { path: '/system/menu', name: '菜单管理', group: '系统管理', eyebrow: 'Menu Management', icon: ListTree, keywords: '菜单 目录 按钮 权限标识 路由 系统管理 menu' },
-  { path: '/system/permission', name: '权限管理', group: '系统管理', eyebrow: 'Role & Permission', icon: KeyRound, keywords: '角色 权限 菜单权限 数据权限 成员 授权 系统管理 role permission rbac' },
+
+  // 系统管理（RuoYi-Vue3 风格）
+  { path: '/system/user', name: '用户管理', group: '系统管理', eyebrow: 'Users', icon: Users, keywords: '用户 账号 成员 用户管理 user' },
+  { path: '/system/role', name: '角色管理', group: '系统管理', eyebrow: 'Roles', icon: UserCog, keywords: '角色 权限 菜单权限 数据权限 分配用户 角色管理 role' },
+  { path: '/system/menu', name: '菜单管理', group: '系统管理', eyebrow: 'Menus', icon: ListTree, keywords: '菜单 目录 按钮 权限标识 路由 菜单管理 menu' },
+  { path: '/system/dept', name: '部门管理', group: '系统管理', eyebrow: 'Departments', icon: Network, keywords: '部门 组织树 负责人 部门管理 dept' },
+  { path: '/system/org', name: '组织管理', group: '系统管理', eyebrow: 'Organizations', icon: Building2, keywords: '组织 大区 子公司 集团 组织管理 org' },
+  { path: '/system/post', name: '岗位管理', group: '系统管理', eyebrow: 'Posts', icon: Briefcase, keywords: '岗位 编码 排序 岗位管理 post' },
+  { path: '/system/dict', name: '字典管理', group: '系统管理', eyebrow: 'Dictionaries', icon: BookOpen, keywords: '字典 字典类型 字典数据 键值 字典管理 dict' },
+  { path: '/system/config', name: '参数设置', group: '系统管理', eyebrow: 'Parameters', icon: SlidersHorizontal, keywords: '参数 配置 键值 系统内置 参数设置 config' },
+  { path: '/system/notice', name: '通知公告', group: '系统管理', eyebrow: 'Notices', icon: Megaphone, keywords: '通知 公告 发布 通知公告 notice' },
+  { path: '/system/log/oper', name: '操作日志', group: '系统管理', eyebrow: 'Operation Logs', icon: ScrollText, keywords: '操作日志 日志 审计 系统模块 操作类型 oper log' },
+  { path: '/system/log/login', name: '登录日志', group: '系统管理', eyebrow: 'Login Logs', icon: LogIn, keywords: '登录日志 登录 地点 浏览器 系统 login log' },
+  { path: '/system/file', name: '文件管理', group: '系统管理', eyebrow: 'Files', icon: Files, keywords: '文件 上传 下载 附件 文件管理 file' },
+  { path: '/system/client', name: '客户端管理', group: '系统管理', eyebrow: 'Clients', icon: MonitorSmartphone, keywords: '客户端 应用 clientId 授权类型 客户端管理 client' },
+  { path: '/system/apikey', name: '接口密钥管理', group: '系统管理', eyebrow: 'API Keys', icon: KeyRound, keywords: '接口密钥 AccessKey Secret 密钥 接口密钥管理 apikey key' },
 ];
 
 // RuoYi 式分组：同一套路径，按角色权限动态裁剪，普通用户组名沿用「我的工作」。
-const NAVIGATION: NavigationGroup[] = [
-  { label: '总览', paths: ['/', '/home'] },
-  { label: '应用管理', paths: ['/apps', '/approvals'] },
-  { label: '数据服务', paths: ['/apis', '/gateway'] },
-  { label: '安全与组织', paths: ['/identity', '/audit'] },
-  { label: '系统管理', paths: ['/system/menu', '/system/permission'] },
+const NAVIGATION: NavigationGroupDef[] = [
+  { label: '总览', items: ['/', '/home'] },
+  { label: '应用管理', items: ['/apps', '/approvals'] },
+  { label: '数据服务', items: ['/apis', '/gateway'] },
+  { label: '安全与组织', items: ['/identity', '/audit'] },
+  {
+    label: '系统管理',
+    items: [
+      '/system/user',
+      '/system/role',
+      '/system/menu',
+      '/system/dept',
+      '/system/org',
+      '/system/post',
+      '/system/dict',
+      '/system/config',
+      '/system/notice',
+      { label: '日志管理', icon: FileClock, children: ['/system/log/oper', '/system/log/login'] },
+      '/system/file',
+      '/system/client',
+      '/system/apikey',
+    ],
+  },
 ];
 
 const DEFAULT_ADMIN_PATHS = PAGE_DEFINITIONS.map((page) => page.path);
@@ -73,17 +120,35 @@ export function navigationFor(
   const allowed = new Set(allowedPaths ?? (role === 'admin' ? DEFAULT_ADMIN_PATHS : DEFAULT_USER_PATHS));
   return NAVIGATION.map((group) => {
     const label = role !== 'admin' && group.label === '应用管理' ? '我的工作' : group.label;
-    return {
-      label,
-      pages: group.paths
+    const pages: PageMeta[] = [];
+    for (const item of group.items) {
+      if (typeof item === 'string') {
+        if (allowed.has(item)) pages.push(rolePage(PAGE_MAP[item], role, label));
+        continue;
+      }
+      const children = item.children
         .filter((path) => allowed.has(path))
-        .map((path) => rolePage(PAGE_MAP[path], role, label)),
-    };
+        .map((path) => rolePage(PAGE_MAP[path], role, label));
+      if (children.length > 0) {
+        pages.push({
+          path: `#${item.label}`,
+          name: item.label,
+          group: label,
+          eyebrow: item.label,
+          icon: item.icon,
+          keywords: item.label,
+          children,
+        });
+      }
+    }
+    return { label, pages };
   }).filter((group) => group.pages.length > 0);
 }
 
 export function pagesFor(role: UserRole, allowedPaths?: string[]): PageMeta[] {
-  return navigationFor(role, allowedPaths).flatMap((group) => group.pages);
+  return navigationFor(role, allowedPaths).flatMap((group) =>
+    group.pages.flatMap((page) => (page.children ? page.children : [page])),
+  );
 }
 
 export function pageFor(path: string, role: UserRole, allowedPaths?: string[]): PageMeta {

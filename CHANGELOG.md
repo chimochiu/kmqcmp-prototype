@@ -2,6 +2,41 @@
 
 从 v4.0.0 起，每个原型交付版本都会保存源码、构建产物、截图和验证记录到 `versions/<版本号>/`。
 
+## v5.4.0 · 2026-12-29
+
+**定位**：按 RuoYi-Vue3 的「系统管理」完整模块重做后台管理，替换上一版自创的「菜单管理 / 权限管理」两页。
+
+### 新增
+
+- **系统管理 13 个模块**（`/system/*`）：用户管理、角色管理、菜单管理、部门管理、组织管理、岗位管理、字典管理、参数设置、通知公告、日志管理（操作日志 / 登录日志）、文件管理、客户端管理、接口密钥管理；侧栏「系统管理」分组带「日志管理」二级菜单（可展开/收起，折叠态直接展示子项）。
+- **通用列表页范式 `SysCrud`**（`src/components/system/SysCrud.tsx`）：搜索区（label + 输入/下拉 + 搜索/重置）、工具栏（新增/修改/删除/导出/显示搜索/刷新）、复选框列、状态开关、行操作（查看/修改/删除/自定义）、分页（共 N 条 / 每页条数 / 上下页）、编辑弹窗、查看弹窗、删除确认、CSV 导出；所有系统管理页共用。
+- **系统管理种子数据 `SYS_DATA_SEED`**（`src/data.ts`）：6 个用户、10 个部门、10 个组织、5 个岗位、5 个字典类型 + 14 个字典数据、5 个参数、4 条通知公告、10 条操作日志、8 条登录日志、6 个文件、4 个客户端、3 个接口密钥。
+- **上下文通用增删改**：`saveSysRecord(collection, record, isNew)` 与 `removeSysRecords(collection, ids)`，自动生成 id 并写入安全审计；`sysConfigs` 内置参数与 `U-001` 管理员账号受删除保护。
+- **角色管理**：角色列表（搜索 / 新增 / 修改 / 删除 / 启停用 / 内置保护）+ 编辑弹窗（角色名称、权限字符、显示顺序、状态、备注 + 菜单权限树）+ 数据权限弹窗（5 档 + 自定组织）+ 分配用户弹窗（勾选账号调整所属角色）。
+- **菜单权限树联动修正**：勾选连带勾选整棵子树并补齐祖先；取消勾选只移除自身子树并清理已无授权下级的祖先；父节点部分勾选显示半选态（横线）。
+
+### 调整
+
+- 导航（`src/lib/nav.ts`）：`PageMeta` 支持 `children`，`NAVIGATION` 支持嵌套分组；页面定义扩展为 22 项（新增 13 个系统管理页面，移除 `/system/permission`）。
+- 路由（`src/App.tsx`）：13 个系统管理页面全部由 `RequirePath` 包裹；`/system/permission` 路由移除，旧地址回落工作台。
+- 菜单种子（`src/data.ts`）：`buildSystemMenus()` 生成 `DIR-SYSTEM` 下的目录 / 菜单 / 按钮权限标识（`system:user:*`、`system:role:*`、`system:menu:*` …），全部标记为内置受保护；`ROLE-ADMIN` 通过 `ALL_MENU_IDS` 自动获得全部新权限。
+- 演示状态：`STORAGE_VERSION` 由 5 升至 6，`DemoState` 新增 `sys: SysData`，首次打开按新结构初始化。
+- 删除旧文件：`src/pages/system/MenuManagePage.tsx`、`src/pages/system/PermissionManagePage.tsx`。
+- 样式（`src/styles-system.css`）：补充搜索区、工具栏、复选表格、状态标签、分页、详情栅格、字典弹窗、侧栏二级菜单等样式；对比度保持 WCAG AA。
+- 版本号升为 `5.4.0`（`package.json`、`package-lock.json`、侧栏与页脚版本标记）。
+
+### 验证
+
+- `npm run qa:v5`：18 组交互检查通过（新增用户管理增删改查、角色权限树/数据权限/分配用户、日志管理二级菜单；管理路由扩展至 22 条）。
+- `npm run qa:a11y`：41 个界面状态，axe-core WCAG A/AA 0 违规。
+- `npm run build`：TypeScript 检查与生产构建通过。
+- `npm run qa:capture`：刷新 `docs/screenshots/`（26 张，新增 system-user / system-role / system-dept / system-dict / system-log / system-apikey）。
+
+### 产物
+
+- 版本包：`versions/v5.4.0/kmqcmp-prototype-v5.4.0.zip`
+- 发布说明：`versions/v5.4.0/RELEASE_NOTES.md`
+
 ## v5.3.1 · 2026-12-29
 
 **定位**：命名统一修正——`kmqcp` → `kmqcmp`（原型目录、包名、仓库名、Pages 地址、文档与代码标识符）。

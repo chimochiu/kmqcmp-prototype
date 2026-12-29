@@ -12,6 +12,7 @@ import type {
   Role,
   StaffMember,
   SyncLog,
+  SysData,
   SystemMenu,
 } from './types';
 
@@ -1454,6 +1455,47 @@ export const MONTH_CHART = Array.from({ length: 30 }, (_, i) => {
 // 系统管理（RuoYi 风格）：菜单树 + 角色（RBAC）。菜单 id 与页面路由一一对应，
 // 侧栏导航与路由守卫按「角色 → 菜单权限 → 可见菜单」动态计算。
 // ---------------------------------------------------------------------------
+/** 系统管理（RuoYi-Vue3 风格）内置菜单：目录 + 页面 + 日志管理子目录 + 按钮权限。 */
+function buildSystemMenus(): SystemMenu[] {
+  const list: SystemMenu[] = [];
+  const dir = (id: string, parentId: string | null, name: string, orderNum: number, path?: string) => {
+    list.push({ id, parentId, name, type: 'M', orderNum, path, visible: true, status: 'normal', builtin: true });
+  };
+  const page = (
+    id: string,
+    parentId: string,
+    name: string,
+    orderNum: number,
+    path: string,
+    component: string,
+    permsBase: string,
+    buttons: Array<[string, string]> = [['add', '新增'], ['edit', '修改'], ['remove', '删除']],
+  ) => {
+    list.push({ id: `MENU-${id}`, parentId, name, type: 'C', orderNum, path, component, perms: `${permsBase}:list`, visible: true, status: 'normal', builtin: true });
+    buttons.forEach(([suffix, label], index) => {
+      list.push({ id: `BTN-${id}-${suffix.toUpperCase()}`, parentId: `MENU-${id}`, name: label, type: 'F', orderNum: index + 1, perms: `${permsBase}:${suffix}`, visible: true, status: 'normal' });
+    });
+  };
+
+  dir('DIR-SYSTEM', null, '系统管理', 5, 'system');
+  page('SYS-USER', 'DIR-SYSTEM', '用户管理', 1, '/system/user', 'pages/system/UserPage', 'system:user', [['add', '用户新增'], ['edit', '用户修改'], ['remove', '用户删除'], ['reset', '重置密码']]);
+  page('SYS-ROLE', 'DIR-SYSTEM', '角色管理', 2, '/system/role', 'pages/system/RolePage', 'system:role', [['add', '角色新增'], ['edit', '角色修改'], ['remove', '角色删除'], ['auth', '分配用户'], ['data', '数据权限']]);
+  page('SYS-MENU', 'DIR-SYSTEM', '菜单管理', 3, '/system/menu', 'pages/system/MenuPage', 'system:menu', [['add', '菜单新增'], ['edit', '菜单修改'], ['remove', '菜单删除']]);
+  page('SYS-DEPT', 'DIR-SYSTEM', '部门管理', 4, '/system/dept', 'pages/system/DeptPage', 'system:dept', [['add', '部门新增'], ['edit', '部门修改'], ['remove', '部门删除']]);
+  page('SYS-ORG', 'DIR-SYSTEM', '组织管理', 5, '/system/org', 'pages/system/OrgPage', 'system:org', [['add', '组织新增'], ['edit', '组织修改'], ['remove', '组织删除']]);
+  page('SYS-POST', 'DIR-SYSTEM', '岗位管理', 6, '/system/post', 'pages/system/PostPage', 'system:post', [['add', '岗位新增'], ['edit', '岗位修改'], ['remove', '岗位删除']]);
+  page('SYS-DICT', 'DIR-SYSTEM', '字典管理', 7, '/system/dict', 'pages/system/DictPage', 'system:dict', [['add', '字典新增'], ['edit', '字典修改'], ['remove', '字典删除']]);
+  page('SYS-CONFIG', 'DIR-SYSTEM', '参数设置', 8, '/system/config', 'pages/system/ConfigPage', 'system:config', [['add', '参数新增'], ['edit', '参数修改'], ['remove', '参数删除']]);
+  page('SYS-NOTICE', 'DIR-SYSTEM', '通知公告', 9, '/system/notice', 'pages/system/NoticePage', 'system:notice', [['add', '公告新增'], ['edit', '公告修改'], ['remove', '公告删除']]);
+  dir('MENU-SYS-LOG', 'DIR-SYSTEM', '日志管理', 10, 'log');
+  page('SYS-LOG-OPER', 'MENU-SYS-LOG', '操作日志', 1, '/system/log/oper', 'pages/system/LogPage', 'system:log:oper', [['export', '日志导出'], ['remove', '日志删除']]);
+  page('SYS-LOG-LOGIN', 'MENU-SYS-LOG', '登录日志', 2, '/system/log/login', 'pages/system/LogPage', 'system:log:login', [['export', '日志导出'], ['remove', '日志删除']]);
+  page('SYS-FILE', 'DIR-SYSTEM', '文件管理', 11, '/system/file', 'pages/system/FilePage', 'system:file', [['add', '文件上传'], ['edit', '文件修改'], ['remove', '文件删除']]);
+  page('SYS-CLIENT', 'DIR-SYSTEM', '客户端管理', 12, '/system/client', 'pages/system/ClientPage', 'system:client', [['add', '客户端新增'], ['edit', '客户端修改'], ['remove', '客户端删除']]);
+  page('SYS-APIKEY', 'DIR-SYSTEM', '接口密钥管理', 13, '/system/apikey', 'pages/system/ApiKeyPage', 'system:apikey', [['add', '密钥新增'], ['edit', '密钥修改'], ['remove', '密钥删除']]);
+  return list;
+}
+
 export const SYSTEM_MENU_SEED: SystemMenu[] = [
   { id: 'DIR-OVERVIEW', parentId: null, name: '总览', type: 'M', orderNum: 1, path: 'overview', visible: true, status: 'normal' },
   { id: 'MENU-DASHBOARD', parentId: 'DIR-OVERVIEW', name: '工作台', type: 'C', orderNum: 1, path: '/', component: 'pages/Dashboard', perms: 'dashboard:view', visible: true, status: 'normal' },
@@ -1477,16 +1519,7 @@ export const SYSTEM_MENU_SEED: SystemMenu[] = [
   { id: 'MENU-AUDIT', parentId: 'DIR-SECURITY', name: '安全审计', type: 'C', orderNum: 2, path: '/audit', component: 'pages/AuditPage', perms: 'audit:list', visible: true, status: 'normal' },
   { id: 'BTN-AUDIT-EXPORT', parentId: 'MENU-AUDIT', name: '审计导出', type: 'F', orderNum: 1, perms: 'audit:export', visible: true, status: 'normal' },
 
-  { id: 'DIR-SYSTEM', parentId: null, name: '系统管理', type: 'M', orderNum: 5, path: 'system', visible: true, status: 'normal' },
-  { id: 'MENU-SYS-MENU', parentId: 'DIR-SYSTEM', name: '菜单管理', type: 'C', orderNum: 1, path: '/system/menu', component: 'pages/system/MenuManagePage', perms: 'system:menu:list', visible: true, status: 'normal', builtin: true },
-  { id: 'BTN-MENU-ADD', parentId: 'MENU-SYS-MENU', name: '菜单新增', type: 'F', orderNum: 1, perms: 'system:menu:add', visible: true, status: 'normal' },
-  { id: 'BTN-MENU-EDIT', parentId: 'MENU-SYS-MENU', name: '菜单修改', type: 'F', orderNum: 2, perms: 'system:menu:edit', visible: true, status: 'normal' },
-  { id: 'BTN-MENU-REMOVE', parentId: 'MENU-SYS-MENU', name: '菜单删除', type: 'F', orderNum: 3, perms: 'system:menu:remove', visible: true, status: 'normal' },
-  { id: 'MENU-SYS-PERM', parentId: 'DIR-SYSTEM', name: '权限管理', type: 'C', orderNum: 2, path: '/system/permission', component: 'pages/system/PermissionManagePage', perms: 'system:role:list', visible: true, status: 'normal', builtin: true },
-  { id: 'BTN-ROLE-ADD', parentId: 'MENU-SYS-PERM', name: '角色新增', type: 'F', orderNum: 1, perms: 'system:role:add', visible: true, status: 'normal' },
-  { id: 'BTN-ROLE-EDIT', parentId: 'MENU-SYS-PERM', name: '角色修改', type: 'F', orderNum: 2, perms: 'system:role:edit', visible: true, status: 'normal' },
-  { id: 'BTN-ROLE-REMOVE', parentId: 'MENU-SYS-PERM', name: '角色删除', type: 'F', orderNum: 3, perms: 'system:role:remove', visible: true, status: 'normal' },
-  { id: 'BTN-ROLE-AUTH', parentId: 'MENU-SYS-PERM', name: '分配成员', type: 'F', orderNum: 4, perms: 'system:role:auth', visible: true, status: 'normal' },
+  ...buildSystemMenus(),
 ];
 
 const ALL_MENU_IDS = SYSTEM_MENU_SEED.map((menu) => menu.id);
@@ -1560,3 +1593,125 @@ export const ROLE_SEED: Role[] = [
     members: ['EMP-002', 'EMP-005'],
   },
 ];
+
+
+/* ---------------- 系统管理 · 演示数据（RuoYi 风格） ---------------- */
+
+export const SYS_DATA_SEED: SysData = {
+  sysUsers: [
+    { id: 'U-001', username: 'admin', name: '林知夏', deptId: 'D-101', deptName: '质控管理组', phone: '13800010001', email: 'linzhixia@kingmed.com', sex: '女', roleId: 'ROLE-ADMIN', status: 'normal', remark: '平台超级管理员，负责系统配置与治理。', createdAt: '2026-01-06 09:00', lastLogin: '2026-12-29 08:52' },
+    { id: 'U-002', username: 'jianglan', name: '江岚', deptId: 'D-201', deptName: '广州金域质控部', phone: '13800010002', email: 'jianglan@kingmed.com', sex: '女', roleId: 'ROLE-USER', status: 'normal', remark: '质控主管，应用负责人。', createdAt: '2026-01-06 09:00', lastLogin: '2026-12-28 17:20' },
+    { id: 'U-003', username: 'zhouzi', name: '周孜', deptId: 'D-202', deptName: '北京金域设备保障组', phone: '13800010003', email: 'zhouzi@kingmed.com', sex: '男', roleId: 'ROLE-DATA', status: 'normal', remark: '数据服务管理员，负责接口开放与网关策略。', createdAt: '2026-02-11 10:15', lastLogin: '2026-12-28 15:03' },
+    { id: 'U-004', username: 'shenning', name: '沈宁', deptId: 'D-203', deptName: '深圳金域质量管理部', phone: '13800010004', email: 'shenning@kingmed.com', sex: '女', roleId: 'ROLE-QC', status: 'normal', remark: '质控业务管理员。', createdAt: '2026-03-18 10:20', lastLogin: '2026-12-27 11:42' },
+    { id: 'U-005', username: 'chenyu', name: '陈昱', deptId: 'D-204', deptName: '四川金域质控部', phone: '13800010005', email: 'chenyu@kingmed.com', sex: '男', roleId: 'ROLE-USER', status: 'disabled', remark: '调岗中，账号暂时停用。', createdAt: '2026-04-02 09:30', lastLogin: '2026-12-01 09:10' },
+    { id: 'U-006', username: 'xuke', name: '许珂', deptId: 'D-205', deptName: '天津金域质量管理部', phone: '13800010006', email: 'xuke@kingmed.com', sex: '女', roleId: 'ROLE-USER', status: 'disabled', remark: '已离职，账号停用。', createdAt: '2026-05-09 14:05', lastLogin: '2026-11-20 18:00' },
+  ],
+  sysDepts: [
+    { id: 'D-100', parentId: null, name: '集团质量管理部', orderNum: 1, leader: '林知夏', phone: '020-88880001', email: 'qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-101', parentId: 'D-100', name: '质控管理组', orderNum: 1, leader: '林知夏', phone: '020-88880011', email: 'qc-admin@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-102', parentId: 'D-100', name: '质量改进组', orderNum: 2, leader: '沈宁', phone: '020-88880012', email: 'qi@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-103', parentId: 'D-100', name: '室间质评组', orderNum: 3, leader: '周孜', phone: '020-88880013', email: 'eqa@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-200', parentId: null, name: '区域实验室质控条线', orderNum: 2, leader: '江岚', phone: '020-88880002', email: 'region-qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-201', parentId: 'D-200', name: '广州金域质控部', orderNum: 1, leader: '江岚', phone: '020-88880021', email: 'gz-qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-202', parentId: 'D-200', name: '北京金域设备保障组', orderNum: 2, leader: '周孜', phone: '010-66660022', email: 'bj-eq@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-203', parentId: 'D-200', name: '深圳金域质量管理部', orderNum: 3, leader: '沈宁', phone: '0755-86660023', email: 'sz-qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-204', parentId: 'D-200', name: '四川金域质控部', orderNum: 4, leader: '陈昱', phone: '028-86660024', email: 'sc-qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'D-205', parentId: 'D-200', name: '天津金域质量管理部', orderNum: 5, leader: '许珂', phone: '022-86660025', email: 'tj-qc@kingmed.com', status: 'normal', createdAt: '2026-01-06 09:00' },
+  ],
+  sysOrgs: [
+    { id: 'O-100', parentId: null, name: '金域医学集团', type: '集团', code: 'KM-GROUP', orderNum: 1, leader: '集团质量管理部', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-110', parentId: 'O-100', name: '华南大区', type: '大区', code: 'KM-SOUTH', orderNum: 1, leader: '林知夏', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-120', parentId: 'O-100', name: '华北大区', type: '大区', code: 'KM-NORTH', orderNum: 2, leader: '周孜', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-130', parentId: 'O-100', name: '华东大区', type: '大区', code: 'KM-EAST', orderNum: 3, leader: '沈宁', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-111', parentId: 'O-110', name: '广州金域', type: '子公司', code: 'KM-GZ', orderNum: 1, leader: '江岚', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-112', parentId: 'O-110', name: '深圳金域', type: '子公司', code: 'KM-SZ', orderNum: 2, leader: '沈宁', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-121', parentId: 'O-120', name: '北京金域', type: '子公司', code: 'KM-BJ', orderNum: 1, leader: '周孜', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-122', parentId: 'O-120', name: '天津金域', type: '子公司', code: 'KM-TJ', orderNum: 2, leader: '许珂', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-131', parentId: 'O-130', name: '上海金域', type: '子公司', code: 'KM-SH', orderNum: 1, leader: '陈昱', status: 'normal', createdAt: '2026-01-06 09:00' },
+    { id: 'O-132', parentId: 'O-130', name: '杭州金域', type: '子公司', code: 'KM-HZ', orderNum: 2, leader: '江岚', status: 'normal', createdAt: '2026-01-06 09:00' },
+  ],
+  sysPosts: [
+    { id: 'P-001', code: 'ceo', name: '集团质控负责人', orderNum: 1, status: 'normal', remark: '统筹集团质量管理与质控平台建设。', createdAt: '2026-01-06 09:00' },
+    { id: 'P-002', code: 'qc_manager', name: '质控业务管理员', orderNum: 2, status: 'normal', remark: '负责区域质控应用审核与授权审批。', createdAt: '2026-01-06 09:00' },
+    { id: 'P-003', code: 'data_ops', name: '数据服务管理员', orderNum: 3, status: 'normal', remark: '负责数据接口开放、网关策略与调用审计。', createdAt: '2026-01-06 09:00' },
+    { id: 'P-004', code: 'qc_staff', name: '质控人员', orderNum: 4, status: 'normal', remark: '日常质控业务操作人员。', createdAt: '2026-01-06 09:00' },
+    { id: 'P-005', code: 'intern', name: '实习质控员', orderNum: 5, status: 'disabled', remark: '临时岗位，暂停使用。', createdAt: '2026-06-01 09:00' },
+  ],
+  sysDictTypes: [
+    { id: 'DT-001', name: '应用状态', type: 'app_status', status: 'normal', remark: '质控应用的生命周期状态。', createdAt: '2026-01-06 09:00' },
+    { id: 'DT-002', name: '审批结论', type: 'approval_decision', status: 'normal', remark: '数据授权审批的结论。', createdAt: '2026-01-06 09:00' },
+    { id: 'DT-003', name: '风险等级', type: 'risk_level', status: 'normal', remark: '接口调用风险分级。', createdAt: '2026-01-06 09:00' },
+    { id: 'DT-004', name: '公告类型', type: 'notice_type', status: 'normal', remark: '通知公告的分类。', createdAt: '2026-01-06 09:00' },
+    { id: 'DT-005', name: '授权状态', type: 'grant_status', status: 'normal', remark: '授权记录状态。', createdAt: '2026-01-06 09:00' },
+  ],
+  sysDictData: [
+    { id: 'DD-001', dictType: 'app_status', label: '运行中', value: 'running', orderNum: 1, tag: 'success', status: 'normal' },
+    { id: 'DD-002', dictType: 'app_status', label: '审核中', value: 'reviewing', orderNum: 2, tag: 'warning', status: 'normal' },
+    { id: 'DD-003', dictType: 'app_status', label: '配置中', value: 'configuring', orderNum: 3, tag: 'info', status: 'normal' },
+    { id: 'DD-004', dictType: 'app_status', label: '已下线', value: 'offline', orderNum: 4, tag: 'default', status: 'normal' },
+    { id: 'DD-011', dictType: 'approval_decision', label: '通过', value: 'approved', orderNum: 1, tag: 'success', status: 'normal' },
+    { id: 'DD-012', dictType: 'approval_decision', label: '驳回', value: 'rejected', orderNum: 2, tag: 'danger', status: 'normal' },
+    { id: 'DD-021', dictType: 'risk_level', label: '低', value: 'low', orderNum: 1, tag: 'success', status: 'normal' },
+    { id: 'DD-022', dictType: 'risk_level', label: '中', value: 'medium', orderNum: 2, tag: 'warning', status: 'normal' },
+    { id: 'DD-023', dictType: 'risk_level', label: '高', value: 'high', orderNum: 3, tag: 'danger', status: 'normal' },
+    { id: 'DD-031', dictType: 'notice_type', label: '通知', value: 'notice', orderNum: 1, tag: 'info', status: 'normal' },
+    { id: 'DD-032', dictType: 'notice_type', label: '公告', value: 'announcement', orderNum: 2, tag: 'warning', status: 'normal' },
+    { id: 'DD-041', dictType: 'grant_status', label: '生效中', value: 'active', orderNum: 1, tag: 'success', status: 'normal' },
+    { id: 'DD-042', dictType: 'grant_status', label: '已过期', value: 'expired', orderNum: 2, tag: 'default', status: 'normal' },
+    { id: 'DD-043', dictType: 'grant_status', label: '已撤销', value: 'revoked', orderNum: 3, tag: 'danger', status: 'normal' },
+  ],
+  sysConfigs: [
+    { id: 'C-001', name: '主框架页-默认皮肤', key: 'sys.index.skinName', value: 'skin-teal', builtin: true, remark: '主框架页默认皮肤（金域绿）。', createdAt: '2026-01-06 09:00' },
+    { id: 'C-002', name: '账号自助-验证码开关', key: 'sys.account.captchaEnabled', value: 'true', builtin: true, remark: '是否开启登录验证码。', createdAt: '2026-01-06 09:00' },
+    { id: 'C-003', name: '账号自助-是否开启用户注册', key: 'sys.account.registerUser', value: 'false', builtin: true, remark: '是否允许用户自助注册。', createdAt: '2026-01-06 09:00' },
+    { id: 'C-004', name: '登录失败锁定次数', key: 'sys.login.maxRetryCount', value: '5', builtin: false, remark: '连续失败达到次数后锁定账号 10 分钟。', createdAt: '2026-03-01 09:00' },
+    { id: 'C-005', name: '接口默认限流阈值', key: 'gateway.rateLimit.default', value: '600/min', builtin: false, remark: '统一 API 网关默认限流阈值。', createdAt: '2026-05-12 10:00' },
+  ],
+  sysNotices: [
+    { id: 'N-001', title: '关于 KMQCMP 平台系统管理模块上线的通知', type: '通知', status: 'normal', publisher: '林知夏', createdAt: '2026-12-29 09:00', content: '系统管理模块已按统一后台规范完成上线，包含用户、角色、菜单、部门、组织、岗位、字典、参数、通知公告、日志、文件、客户端与接口密钥管理。请各区域质控管理员在 2027-01-10 前完成本区域账号与角色核对。' },
+    { id: 'N-002', title: '2027 年度质控平台账号权限复核公告', type: '公告', status: 'normal', publisher: '林知夏', createdAt: '2026-12-26 10:30', content: '为落实最小权限原则，请各部门于 2027-01-15 前完成角色与成员复核，停用离职与调岗人员账号，并回收不再使用的数据接口授权。' },
+    { id: 'N-003', title: '统一 API 网关限流策略调整通知', type: '通知', status: 'normal', publisher: '周孜', createdAt: '2026-12-22 15:20', content: '自 2027-01-01 起，默认限流阈值调整为 600 次/分钟，超过阈值的应用将进入排队；如需提高阈值请在「数据接口中心」提交申请。' },
+    { id: 'N-004', title: '平台例行维护窗口安排（已归档）', type: '公告', status: 'disabled', publisher: '林知夏', createdAt: '2026-11-28 09:00', content: '平台将于 2026-12-05 00:00–02:00 进行例行维护，维护期间质控应用上传与网关调试暂停服务。' },
+  ],
+  sysOperLogs: [
+    { id: 'OL-001', module: '系统管理', action: '新增', method: 'POST /system/menu', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'success', costMs: 42, time: '2026-12-29 08:41:12' },
+    { id: 'OL-002', module: '系统管理', action: '修改', method: 'PUT /system/role', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'success', costMs: 38, time: '2026-12-29 08:39:05' },
+    { id: 'OL-003', module: '授权审批', action: '审批通过', method: 'POST /approvals/decide', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'success', costMs: 76, time: '2026-12-28 17:12:44' },
+    { id: 'OL-004', module: '数据接口中心', action: '在线调试', method: 'POST /gateway/debug', operator: '周孜', dept: '北京金域设备保障组', ip: '10.20.3.51', location: '北京', status: 'success', costMs: 128, time: '2026-12-28 16:03:21' },
+    { id: 'OL-005', module: '系统管理', action: '删除', method: 'DELETE /system/config', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'fail', costMs: 31, time: '2026-12-28 15:20:09' },
+    { id: 'OL-006', module: '应用管理', action: '审核共享', method: 'PUT /apps/publish', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'success', costMs: 64, time: '2026-12-28 14:48:30' },
+    { id: 'OL-007', module: '应用管理', action: '应用登记', method: 'POST /apps', operator: '江岚', dept: '广州金域质控部', ip: '10.20.5.18', location: '广州', status: 'success', costMs: 58, time: '2026-12-28 11:22:15' },
+    { id: 'OL-008', module: '系统管理', action: '登录', method: 'POST /login', operator: '沈宁', dept: '深圳金域质量管理部', ip: '10.20.8.9', location: '深圳', status: 'success', costMs: 24, time: '2026-12-27 11:42:02' },
+    { id: 'OL-009', module: '系统管理', action: '重置密码', method: 'PUT /system/user/resetPwd', operator: '林知夏', dept: '质控管理组', ip: '10.20.1.26', location: '广州', status: 'success', costMs: 45, time: '2026-12-27 09:15:47' },
+    { id: 'OL-010', module: '安全审计', action: '审计导出', method: 'GET /audit/export', operator: '周孜', dept: '北京金域设备保障组', ip: '10.20.3.51', location: '北京', status: 'fail', costMs: 19, time: '2026-12-26 10:05:33' },
+  ],
+  sysLoginLogs: [
+    { id: 'LL-001', username: 'admin', ip: '10.20.1.26', location: '广州', browser: 'Chrome 131', os: 'macOS', status: 'success', message: '登录成功', time: '2026-12-29 08:52:10' },
+    { id: 'LL-002', username: 'jianglan', ip: '10.20.5.18', location: '广州', browser: 'Chrome 131', os: 'Windows 11', status: 'success', message: '登录成功', time: '2026-12-28 17:20:31' },
+    { id: 'LL-003', username: 'zhouzi', ip: '10.20.3.51', location: '北京', browser: 'Edge 130', os: 'Windows 11', status: 'success', message: '登录成功', time: '2026-12-28 15:03:08' },
+    { id: 'LL-004', username: 'chenyu', ip: '10.20.6.77', location: '成都', browser: 'Chrome 130', os: 'Windows 10', status: 'fail', message: '账号已停用', time: '2026-12-28 09:40:12' },
+    { id: 'LL-005', username: 'shenning', ip: '10.20.8.9', location: '深圳', browser: 'Safari 18', os: 'macOS', status: 'success', message: '登录成功', time: '2026-12-27 11:42:02' },
+    { id: 'LL-006', username: 'admin', ip: '10.20.1.26', location: '广州', browser: 'Chrome 131', os: 'macOS', status: 'fail', message: '验证码不正确', time: '2026-12-27 09:02:44' },
+    { id: 'LL-007', username: 'xuke', ip: '10.20.9.14', location: '天津', browser: 'Chrome 128', os: 'Windows 10', status: 'fail', message: '账号已停用', time: '2026-12-26 18:30:05' },
+    { id: 'LL-008', username: 'admin', ip: '10.20.1.26', location: '广州', browser: 'Chrome 131', os: 'macOS', status: 'success', message: '登录成功', time: '2026-12-26 08:50:19' },
+  ],
+  sysFiles: [
+    { id: 'F-001', name: 'KMQCMP 平台操作手册 V1.0.pdf', ext: 'pdf', size: 2411724, uploader: '林知夏', dept: '质控管理组', time: '2026-12-28 10:12:00' },
+    { id: 'F-002', name: '2026年度质控指标汇总.xlsx', ext: 'xlsx', size: 486912, uploader: '沈宁', dept: '深圳金域质量管理部', time: '2026-12-27 16:40:00' },
+    { id: 'F-003', name: '室内质控异常处理SOP.docx', ext: 'docx', size: 158720, uploader: '江岚', dept: '广州金域质控部', time: '2026-12-26 09:30:00' },
+    { id: 'F-004', name: '室间质评上报模板.xlsx', ext: 'xlsx', size: 235520, uploader: '周孜', dept: '北京金域设备保障组', time: '2026-12-24 14:05:00' },
+    { id: 'F-005', name: '平台登录页主视觉.png', ext: 'png', size: 838092, uploader: '林知夏', dept: '质控管理组', time: '2026-12-22 11:20:00' },
+    { id: 'F-006', name: '接口授权申请表.docx', ext: 'docx', size: 98304, uploader: '江岚', dept: '广州金域质控部', time: '2026-12-20 15:48:00' },
+  ],
+  sysClients: [
+    { id: 'CL-001', clientId: 'kmqc-web', name: 'KMQCMP 平台前端', grantTypes: '授权码 / 刷新令牌', status: 'normal', remark: '集团质控管理平台 Web 端。', createdAt: '2026-01-06 09:00' },
+    { id: 'CL-002', clientId: 'kmqc-portal', name: '统一门户', grantTypes: '授权码', status: 'normal', remark: '统一门户单点登录入口。', createdAt: '2026-02-10 09:00' },
+    { id: 'CL-003', clientId: 'kmqc-app', name: '移动质控助手', grantTypes: '密码 / 刷新令牌', status: 'normal', remark: '移动端质控审批与提醒。', createdAt: '2026-06-18 09:00' },
+    { id: 'CL-004', clientId: 'kmqc-legacy', name: '旧版质控系统（已停用）', grantTypes: '授权码', status: 'disabled', remark: '已迁移至 KMQCMP，客户端停用。', createdAt: '2026-01-06 09:00' },
+  ],
+  sysApiKeys: [
+    { id: 'K-001', name: '统一门户服务账号', accessKey: 'AKID8F3A2C9E1B7D4', secret: 'sk_live_****-****-9f2a', owner: '林知夏', status: 'normal', expireAt: '2027-12-31', createdAt: '2026-01-06 09:00', lastUsed: '2026-12-29 08:40' },
+    { id: 'K-002', name: '数据接口中心-报表同步', accessKey: 'AKID5C1E9D3A7F2B8', secret: 'sk_live_****-****-3c7d', owner: '周孜', status: 'normal', expireAt: '2027-06-30', createdAt: '2026-05-12 10:00', lastUsed: '2026-12-28 22:10' },
+    { id: 'K-003', name: '区域质控数据推送（旧）', accessKey: 'AKID2B7D4F1C9A6E3', secret: 'sk_live_****-****-5e1b', owner: '江岚', status: 'disabled', expireAt: '2026-12-01', createdAt: '2026-03-01 09:00', lastUsed: '2026-11-30 23:55' },
+  ],
+};

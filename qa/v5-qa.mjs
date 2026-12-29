@@ -204,7 +204,7 @@ await fillCaptcha();
 await page.locator('.login-submit').click();
 await page.locator('.hero-panel').waitFor();
 assert(
-  (await navLabels()).join('|') === '工作台|应用广场|应用管理|授权审批|数据接口中心|统一 API 网关|身份与权限|安全审计|菜单管理|权限管理',
+  (await navLabels()).join('|') === '工作台|应用广场|应用管理|授权审批|数据接口中心|统一 API 网关|身份与权限|安全审计|用户管理|角色管理|菜单管理|部门管理|组织管理|岗位管理|字典管理|参数设置|通知公告|日志管理|文件管理|客户端管理|接口密钥管理',
   'admin sees the full governance navigation including system management',
 );
 const adminIdentity = await page.locator('.topbar-identity').innerText();
@@ -285,35 +285,61 @@ assert((await page.locator('.hub-app-card').count()) === 6, 'approved shared app
 assert((await page.locator('.hub-app-card', { hasText: '质控问答验证助手' }).count()) === 1, 'new shared app card is present');
 log('admin review publishes uploaded app to the shared hub');
 
-// ---- 系统管理：菜单管理 + 权限管理（RuoYi 式内置系统管理）
+// ---- 系统管理：RuoYi 模型（用户/角色/菜单/部门/组织/岗位/字典/参数/公告/日志/文件/客户端/接口密钥）
+await page.goto(base + '/system/user', { waitUntil: 'networkidle' });
+await page.locator('.sys-crud-table').waitFor();
+assert((await page.locator('.sys-crud-table tbody tr').count()) === 6, 'user management lists the six seeded accounts');
+await page.locator('#sys-q-username').fill('zhouzi');
+await page.locator('.sys-search-form .btn-primary').click();
+await page.waitForTimeout(150);
+assert((await page.locator('.sys-crud-table tbody tr').count()) === 1, 'user search narrows by account');
+await page.locator('.sys-search-form .btn-ghost').click();
+await page.waitForTimeout(150);
+assert((await page.locator('.sys-crud-table tbody tr').count()) === 6, 'reset restores the full user list');
+
+await page.locator('.sys-toolbar-left .btn-primary').click();
+await page.locator('.modal').waitFor();
+await page.locator('#sys-f-username').fill('linzhi');
+await page.locator('#sys-f-name').fill('林知');
+await page.locator('#sys-f-deptId').selectOption({ index: 1 });
+await page.locator('#sys-f-phone').fill('13800001001');
+await page.locator('#sys-f-roleId').selectOption({ label: '普通用户' });
+await page.locator('.modal').getByRole('button', { name: '确定', exact: true }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await page.waitForTimeout(200);
+assert((await page.locator('.sys-crud-table tbody tr', { hasText: 'linzhi' }).count()) === 1, 'a new user is appended to the user table');
+const newUserRow = page.locator('.sys-crud-table tbody tr', { hasText: 'linzhi' }).first();
+await newUserRow.locator('.sys-switch').click();
+await page.waitForTimeout(200);
+assert(!((await newUserRow.locator('.sys-switch').getAttribute('class')) ?? '').includes('is-on'), 'user status switch disables the account');
+await newUserRow.locator('.sys-check-col input').check();
+await page.locator('.sys-toolbar-left .sys-btn-danger').click();
+await page.locator('.modal').getByRole('button', { name: '确定删除' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await page.waitForTimeout(200);
+assert((await page.locator('.sys-crud-table tbody tr', { hasText: 'linzhi' }).count()) === 0, 'deleting a user removes the row');
+await page.screenshot({ path: 'qa/screens/v5-system-user.png', fullPage: true });
+log('user management: search, reset, create, status switch and delete');
+
 await page.goto(base + '/system/menu', { waitUntil: 'networkidle' });
 await page.locator('.sys-table').waitFor();
-assert((await page.locator('.sys-kpi').count()) === 4, 'menu management shows four KPI cards');
-assert((await page.locator('.sys-table tbody tr').count()) >= 28, 'menu tree lists directories, menus and button permissions');
-await page.locator('.sys-search input').fill('网关');
+assert((await page.locator('.sys-table tbody tr').count()) >= 70, 'menu tree lists directories, menus and button permissions');
+await page.locator('#menu-q-name').fill('网关');
 await page.waitForTimeout(200);
 assert(
   (await page.locator('.sys-table tbody tr').count()) === 2
     && (await page.locator('.sys-table tbody tr').first().innerText()).includes('数据服务'),
   'menu search keeps matched rows together with their ancestor directory',
 );
-await page.locator('.sys-search input').fill('');
+await page.locator('#menu-q-name').fill('');
 await page.waitForTimeout(150);
-assert((await page.locator('.sys-table tbody tr').count()) >= 28, 'clearing the search restores the full menu tree');
-
-const auditMenuRow = page.locator('.sys-table tbody tr', { hasText: '安全审计' }).first();
-await auditMenuRow.locator('.sys-switch').first().click();
-await page.waitForTimeout(250);
-assert(!(await navLabels()).includes('安全审计'), 'hiding a menu removes it from the sidebar navigation');
-await auditMenuRow.locator('.sys-switch').first().click();
-await page.waitForTimeout(250);
-assert((await navLabels()).includes('安全审计'), 'showing the menu restores the sidebar navigation');
+assert((await page.locator('.sys-table tbody tr').count()) >= 70, 'clearing the search restores the full menu tree');
 
 const builtinMenuRow = page.locator('.sys-table tbody tr', { hasText: '菜单管理' }).first();
-assert(await builtinMenuRow.locator('.sys-switch').first().isDisabled(), 'builtin menu status switches are protected');
+assert(await builtinMenuRow.locator('.sys-switch').first().isDisabled(), 'builtin menu switches are protected');
 assert(await builtinMenuRow.locator('.sys-link.danger').isDisabled(), 'builtin menus cannot be deleted');
 
-await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('.sys-toolbar-left .btn-primary').click();
 await page.locator('#menu-name').fill('质控看板');
 await page.locator('#menu-path').fill('/system/qc-board');
 await page.locator('#menu-perms').fill('system:qcboard:list');
@@ -322,7 +348,7 @@ await page.locator('.modal').waitFor({ state: 'detached' });
 await page.waitForTimeout(250);
 assert((await page.locator('.sys-table tbody tr', { hasText: '质控看板' }).count()) === 1, 'a new menu is appended to the tree');
 
-await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('.sys-toolbar-left .btn-primary').click();
 await page.locator('#menu-name').fill('重复权限校验');
 await page.locator('#menu-path').fill('/system/dup');
 await page.locator('#menu-perms').fill('system:qcboard:list');
@@ -338,30 +364,50 @@ await page.locator('.modal').waitFor({ state: 'detached' });
 await page.waitForTimeout(200);
 assert((await page.locator('.sys-table tbody tr', { hasText: '质控看板' }).count()) === 0, 'deleting a menu removes it from the tree');
 await page.screenshot({ path: 'qa/screens/v5-system-menu.png', fullPage: true });
-log('menu management: tree, search, visibility toggle, builtin protection, create/validate/delete');
+log('menu management: tree, search, builtin protection, create/validate/delete');
 
-await page.goto(base + '/system/permission', { waitUntil: 'networkidle' });
-await page.locator('.perm-layout').waitFor();
-assert((await page.locator('.perm-role-card').count()) === 4, 'permission page lists the four built-in roles');
-assert((await page.locator('.perm-role-card', { hasText: '平台超级管理员' }).count()) === 1, 'built-in super admin role is present');
-await page.locator('.perm-role-card', { hasText: '普通用户' }).click();
-await page.waitForTimeout(250);
-assert((await page.locator('.perm-tab').count()) === 3, 'role detail exposes menu, data scope and member tabs');
-assert((await page.locator('.perm-tree-row').count()) >= 10, 'menu permission tree renders the role grants');
+await page.goto(base + '/system/role', { waitUntil: 'networkidle' });
+await page.locator('.sys-table').waitFor();
+assert((await page.locator('.sys-table tbody tr').count()) === 4, 'role page lists the four built-in roles');
+const userRoleRow = page.locator('.sys-table tbody tr', { hasText: '普通用户' }).first();
+await userRoleRow.getByRole('button', { name: '修改' }).click();
+await page.locator('.perm-tree').waitFor();
+assert((await page.locator('.perm-tree-row').count()) >= 40, 'role editor renders the full menu and button permission tree');
 const apiGrantNode = page.locator('.perm-tree-row', { hasText: '数据接口中心' }).first();
-assert((await apiGrantNode.locator('.perm-check').getAttribute('class'))?.includes('is-checked'), 'ordinary user role is granted the data API center');
+assert(((await apiGrantNode.locator('.perm-check').getAttribute('class')) ?? '').includes('is-checked'), 'ordinary user role is granted the data API center');
 await apiGrantNode.locator('.perm-check').click();
-await page.locator('.perm-tree-toolbar .btn-primary').click();
-await page.waitForFunction(() => [...document.querySelectorAll('.toast')].some((node) => node.textContent?.includes('权限已保存')));
-await page.screenshot({ path: 'qa/screens/v5-system-permission.png', fullPage: true });
+await page.locator('.modal').getByRole('button', { name: '保存修改' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await page.waitForTimeout(250);
+await page.screenshot({ path: 'qa/screens/v5-system-role.png', fullPage: true });
 
-await page.locator('.perm-tab', { hasText: '数据权限' }).click();
+await userRoleRow.getByRole('button', { name: '数据权限' }).click();
+await page.locator('.perm-scope-option').first().waitFor();
 assert((await page.locator('.perm-scope-option').count()) === 5, 'data scope offers the five RuoYi data scope options');
-await page.locator('.perm-tab', { hasText: '成员授权' }).click();
-assert((await page.locator('.perm-member-row').count()) >= 1, 'member tab lists authorised members');
-log('permission management: roles, menu/button tree, data scope, member grants, permission save');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
 
-const adminRoutes = ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit', '/system/menu', '/system/permission'];
+await userRoleRow.getByRole('button', { name: '分配用户' }).click();
+await page.locator('.perm-member-picker').waitFor();
+assert((await page.locator('.perm-pick-row').count()) >= 3, 'member picker lists the platform accounts');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+log('role management: role list, menu permission tree, data scope and member assignment');
+
+// 日志管理二级菜单
+await page.goto(base + '/system/log/oper', { waitUntil: 'networkidle' });
+await page.locator('.page-title', { hasText: '操作日志' }).waitFor();
+assert((await page.locator('.ry-submenu-item').count()) === 2, 'log management expands into operation and login logs');
+assert((await page.locator('.ry-submenu-item.is-active').innerText()).includes('操作日志'), 'operation log is highlighted in the submenu');
+await page.locator('.ry-submenu-item', { hasText: '登录日志' }).click();
+await page.locator('.page-title', { hasText: '登录日志' }).waitFor();
+assert(pathname() === '/system/log/login', 'submenu navigates to the login log page');
+log('nested log management submenu expands and switches between operation and login logs');
+
+const adminRoutes = ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit',
+  '/system/user', '/system/role', '/system/menu', '/system/dept', '/system/org', '/system/post',
+  '/system/dict', '/system/config', '/system/notice', '/system/log/oper', '/system/log/login',
+  '/system/file', '/system/client', '/system/apikey'];
 const overflow = [];
 for (const route of adminRoutes) {
   await page.goto(base + route, { waitUntil: 'networkidle' });

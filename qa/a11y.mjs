@@ -67,7 +67,11 @@ await page.keyboard.press('Escape');
 await page.locator('button[aria-label="退出登录"]').click();
 await page.locator('.login-page').waitFor();
 await login('admin');
-for (const route of ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit', '/system/menu', '/system/permission']) {
+const adminRoutes = ['/', '/home', '/apps', '/apis', '/approvals', '/gateway', '/identity', '/audit',
+  '/system/user', '/system/role', '/system/menu', '/system/dept', '/system/org', '/system/post',
+  '/system/dict', '/system/config', '/system/notice', '/system/log/oper', '/system/log/login',
+  '/system/file', '/system/client', '/system/apikey'];
+for (const route of adminRoutes) {
   await page.goto(base + route, { waitUntil: 'networkidle' });
   await scan('admin ' + route);
 }
@@ -80,19 +84,48 @@ await scan('admin unshared app drawer');
 await page.goto(base + '/apis?api=INSTRUMENT_PROFILE_GET', { waitUntil: 'networkidle' });
 await page.locator('.drawer').waitFor();
 await scan('admin API drawer');
+
+await page.goto(base + '/system/user', { waitUntil: 'networkidle' });
+await page.locator('.sys-crud-table').waitFor();
+await page.locator('.sys-toolbar-left .btn-primary').click();
+await page.locator('.modal').waitFor();
+await scan('admin user editor');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.locator('.sys-row-actions .sys-link', { hasText: '查看' }).first().click();
+await page.locator('.modal').waitFor();
+await scan('admin user detail');
+await page.locator('.modal').getByRole('button', { name: '关闭', exact: true }).last().click();
+
 await page.goto(base + '/system/menu', { waitUntil: 'networkidle' });
 await page.locator('.sys-table').waitFor();
-await page.getByRole('button', { name: /新增菜单/ }).first().click();
+await page.locator('.sys-toolbar-left .btn-primary').click();
 await page.locator('.modal').waitFor();
 await scan('admin menu editor');
 await page.locator('.modal').getByRole('button', { name: '取消' }).click();
-await page.goto(base + '/system/permission', { waitUntil: 'networkidle' });
-await page.locator('.perm-layout').waitFor();
-await page.locator('.perm-role-card', { hasText: '质控业务管理员' }).click();
-await page.waitForTimeout(200);
-await scan('admin role permissions');
-await page.locator('.perm-tab', { hasText: '成员授权' }).click();
+
+await page.goto(base + '/system/role', { waitUntil: 'networkidle' });
+await page.locator('.sys-table').waitFor();
+const roleRow = page.locator('.sys-table tbody tr', { hasText: '普通用户' }).first();
+await roleRow.getByRole('button', { name: '修改' }).click();
+await page.locator('.perm-tree').waitFor();
+await scan('admin role editor');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await roleRow.getByRole('button', { name: '数据权限' }).click();
+await page.locator('.perm-scope-option').first().waitFor();
+await scan('admin role data scope');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+await page.locator('.modal').waitFor({ state: 'detached' });
+await roleRow.getByRole('button', { name: '分配用户' }).click();
+await page.locator('.perm-member-picker').waitFor();
 await scan('admin role members');
+await page.locator('.modal').getByRole('button', { name: '取消' }).click();
+
+await page.goto(base + '/system/dict', { waitUntil: 'networkidle' });
+await page.locator('.sys-crud-table').waitFor();
+await page.locator('.sys-row-actions .sys-link', { hasText: '字典数据' }).first().click();
+await page.locator('.sys-dict-panel').waitFor();
+await scan('admin dict data');
 
 await browser.close();
 if (violations.length) {
