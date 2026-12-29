@@ -31,7 +31,7 @@ import type {
   SystemMenu,
 } from '../types';
 
-const STORAGE_KEY = 'kmqcp_demo_v1';
+const STORAGE_KEY = 'kmqcmp_demo_v1';
 // v5.3: 增加系统管理（菜单树 / 角色权限），本地演示态升级到第 5 版。
 const STORAGE_VERSION = 5;
 

@@ -2,6 +2,31 @@
 
 从 v4.0.0 起，每个原型交付版本都会保存源码、构建产物、截图和验证记录到 `versions/<版本号>/`。
 
+## v5.3.1 · 2026-12-29
+
+**定位**：命名统一修正——`kmqcp` → `kmqcmp`（原型目录、包名、仓库名、Pages 地址、文档与代码标识符）。
+
+### 调整
+
+- 本地项目目录：`DeepSeekProject/kmqcp-prototype` → `DeepSeekProject/kmqcmp-prototype`。
+- `package.json` / `package-lock.json` 包名 `kmqcp-prototype` → `kmqcmp-prototype`。
+- GitHub 仓库：`chimochiu/kmqcp-prototype` → `chimochiu/kmqcmp-prototype`；GitHub Pages 地址随之变为 **https://chimochiu.github.io/kmqcmp-prototype/**（工作流 `VITE_BASE="/${GITHUB_REPOSITORY#*/}/"` 为动态取值，仓库改名后自动适配，无需改 YAML）。
+- 代码标识符：`STORAGE_KEY` 由 `kmqcp_demo_v1` 改为 `kmqcmp_demo_v1`（演示状态重新初始化，不影响功能）。
+- 文档：`README.md` 的在线地址、仓库地址、本地路径、目录树、部署说明；`vite.config.ts` 注释；`CHANGELOG.md` 中的历史 Pages 地址同步为 `kmqcmp`。
+- 版本号升为 `5.3.1`（`package.json`、`package-lock.json`、侧栏与页脚版本标记）。
+
+### 验证
+
+- `npm run qa:v5`：17 组交互检查通过。
+- `npm run qa:a11y`：25 个界面状态，axe-core WCAG A/AA 0 违规。
+- `npm run build`：TypeScript 检查与生产构建通过。
+- 仓库改名后推送 `main`，Actions「Deploy to GitHub Pages」成功；线上冒烟：新地址可访问、登录无角色选项卡、Logo 正常、`admin` 导航含菜单管理/权限管理。
+
+### 产物
+
+- 版本包：`versions/v5.3.1/kmqcmp-prototype-v5.3.1.zip`
+- 发布说明：`versions/v5.3.1/RELEASE_NOTES.md`
+
 ## v5.3.0 · 2026-12-28
 
 **定位**：生成新系统 Logo、登录页去角色选项卡（按账号自动分角色）、内置 RuoYi 式「菜单管理 / 权限管理」。
@@ -75,7 +100,7 @@
 
 - 新增 `.github/workflows/deploy.yml`：推送 `main` 自动构建并发布 `dist/` 到 GitHub Pages；Vite `base` 通过 `VITE_BASE` 注入，构建附带 `404.html` SPA 回退，深链可直达。
 - 清掉默认账号密码：移除 `DEMO_PASSWORD`、`Account.password` 及「填入演示账号」入口；登录表单默认空白，任意账号密码 + 验证码即可登录，角色按登录页所选身份决定（`CHANGELOG`/README/QA 脚本同步更新）。
-- 打包产物地址：https://chimochiu.github.io/kmqcp-prototype/
+- 打包产物地址：https://chimochiu.github.io/kmqcmp-prototype/
 
 ## v5.1.0 · 2026-12-25
 

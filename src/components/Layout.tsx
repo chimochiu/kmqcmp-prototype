@@ -125,7 +125,7 @@ function RySidebar({
             <RotateCcw size={13} />
             {!collapsed && <span>重置演示数据</span>}
           </button>
-          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.3.0</small>}
+          {!collapsed && <small className="ry-sidebar-version">KMQCMP Prototype v5.3.1</small>}
         </div>
       </aside>
     </>
@@ -442,7 +442,7 @@ export function AppLayout() {
         </main>
         <footer className="ry-footer">
           <span>© 2026 KMQCMP · 集团质控管理平台</span>
-          <span>集团质量管理部 · 原型版本 v5.3.0</span>
+          <span>集团质量管理部 · 原型版本 v5.3.1</span>
         </footer>
       </div>
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

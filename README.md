@@ -1,10 +1,10 @@
-# KMQCMP 集团质控管理平台 · 交互原型 v5.3.0
+# KMQCMP 集团质控管理平台 · 交互原型 v5.3.1
 
 按《KMQCMP 质控管理平台建设方案》制作的第八轮可交互原型。本版在 v5.2.0 的全幅登录背景基础上：生成并换上新的系统 Logo，登录页去掉角色选项卡改为按账号自动区分身份、登录卡整体下移，并内置 RuoYi-Vue3 风格的「菜单管理 / 权限管理」两套系统管理能力（菜单树、按钮权限标识、角色菜单授权、数据权限、成员授权，全部联动侧栏导航与路由守卫）。
 
-> 当前版本：**v5.3.0** · 2026-12-28
-> 在线预览（GitHub Pages）：**https://chimochiu.github.io/kmqcp-prototype/**
-> 源码仓库：**https://github.com/chimochiu/kmqcp-prototype**
+> 当前版本：**v5.3.1** · 2026-12-29
+> 在线预览（GitHub Pages）：**https://chimochiu.github.io/kmqcmp-prototype/**
+> 源码仓库：**https://github.com/chimochiu/kmqcmp-prototype**
 > 本地开发：**http://127.0.0.1:4173**
 > 设计参考：[RuoYi-Vue3 官方仓库](https://github.com/yangzongzhuan/RuoYi-Vue3)（v3.9.3，用于布局/交互设计学习；本项目不是若依代码分支）
 
@@ -51,7 +51,7 @@
 
 ## 本轮设计变化
 
-| 方面 | v5.3.0 |
+| 方面 | v5.3.1 |
 |---|---|
 | 系统骨架 | 210px 可收起深色侧栏、50px 白色顶栏、36px 多标签栏、内容区与页脚；窄屏改为抽屉 |
 | 品牌 Logo | 新增 `public/brand-logo.png` / `.webp`（按 `docs/prompts/brand-logo.prompt.txt` 生成：圆角方形绿渐变、白色六边形轮廓 + 心电脉冲、右上橙色圆点）；页头 `BrandMark` 与 favicon 统一使用 |
@@ -78,14 +78,14 @@
 
 ## 立即体验
 
-在线版（GitHub Pages，推送 `main` 自动部署）：**https://chimochiu.github.io/kmqcp-prototype/**
+在线版（GitHub Pages，推送 `main` 自动部署）：**https://chimochiu.github.io/kmqcmp-prototype/**
 
 本地开发服务器已在本机启动：**http://127.0.0.1:4173**
 
 如果服务需要重新启动：
 
 ```bash
-cd /Users/chimochiu/Documents/DeepSeekProject/kmqcp-prototype
+cd /Users/chimochiu/Documents/DeepSeekProject/kmqcmp-prototype
 npm run dev
 ```
 
@@ -170,7 +170,7 @@ npm run dev
 - 设计参考：[RuoYi-Vue3](https://github.com/yangzongzhuan/RuoYi-Vue3)。仅借鉴布局与交互结构；未修改或再分发若依源码。
 
 ```text
-kmqcp-prototype/
+kmqcmp-prototype/
 ├── src/
 │   ├── components/        # 布局、应用详情、上传向导、权限申请、调试台、图表
 │   ├── context/           # 本地会话、角色、菜单、应用、审批、网关与审计联动
@@ -187,7 +187,7 @@ kmqcp-prototype/
 ├── qa/                    # 端到端、可访问性和截图脚本
 ├── docs/screenshots/      # 最新截图
 ├── dist/                  # 最新生产构建
-└── versions/v5.3.0/       # 最新版本包、发布说明、校验值
+└── versions/v5.3.1/       # 最新版本包、发布说明、校验值
 ```
 
 ## 验证
@@ -212,22 +212,22 @@ npm run qa:capture   # 重新生成 docs/screenshots/
 
 ## GitHub Pages 部署
 
-- 仓库：`chimochiu/kmqcp-prototype`（公开）；在线地址：https://chimochiu.github.io/kmqcp-prototype/
-- `.github/workflows/deploy.yml`：推送到 `main` 后自动执行 `npm ci` → `VITE_BASE=/kmqcp-prototype/ npm run build` → 把 `dist/` 发布到 GitHub Pages（仓库 Pages Source = GitHub Actions）。
+- 仓库：`chimochiu/kmqcmp-prototype`（公开）；在线地址：https://chimochiu.github.io/kmqcmp-prototype/
+- `.github/workflows/deploy.yml`：推送到 `main` 后自动执行 `npm ci` → `VITE_BASE=/kmqcmp-prototype/ npm run build` → 把 `dist/` 发布到 GitHub Pages（仓库 Pages Source = GitHub Actions）。
 - 子路径适配：Vite `base` 由环境变量 `VITE_BASE` 注入（本地开发默认 `/`）；`BrowserRouter` 使用同名 basename；构建脚本把 `dist/index.html` 复制为 `dist/404.html`，支持直接访问和刷新前端深链。
 - 登录为演示模式：表单默认空白，不预填、不校验密码；任意账号 + 任意密码 + 验证码即可登录，角色由账号自动识别（`admin` → 平台管理员，其他 → 普通用户），源码中不含任何默认凭据。
 
-## v5.3.0 版本包
+## v5.3.1 版本包
 
 本轮快照保存在：
 
 ```text
-versions/v5.3.0/kmqcmp-prototype-v5.3.0.zip
-versions/v5.3.0/RELEASE_NOTES.md
-versions/v5.3.0/SHA256SUMS.txt
+versions/v5.3.1/kmqcmp-prototype-v5.3.1.zip
+versions/v5.3.1/RELEASE_NOTES.md
+versions/v5.3.1/SHA256SUMS.txt
 ```
 
-版本包包含源码、已构建的 `dist/`、README、QA 脚本和最新截图，不包含 `node_modules`。解压后执行 `npm install && npm run dev` 即可体验；详细说明见 `versions/v5.3.0/RELEASE_NOTES.md`。
+版本包包含源码、已构建的 `dist/`、README、QA 脚本和最新截图，不包含 `node_modules`。解压后执行 `npm install && npm run dev` 即可体验；详细说明见 `versions/v5.3.1/RELEASE_NOTES.md`。
 
 ## 说明
 
