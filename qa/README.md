@@ -1,4 +1,4 @@
-# QA scripts · v5.3.0
+# QA scripts · v5.3.1
 
 Start the prototype first (`npm run dev` in the project root, http://127.0.0.1:4173), then run these from the project root:
 
@@ -26,7 +26,7 @@ The scripts use the locally installed Google Chrome through `playwright-core` an
 
 ## Last verified
 
-2026-12-28 · v5.3.0
+2026-12-29 · v5.3.1
 
 - `npm run qa:v5`: 17 check groups passed.
 - `npm run qa:a11y`: 25 states scanned; 0 axe-core WCAG A/AA violations.
